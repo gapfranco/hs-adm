@@ -1,0 +1,7 @@
+{{define "flash_banner"}}
+{{with .FlashError}}
+<div class="flash-banner flash-error max-w-3xl mx-auto" role="alert">
+    {{.}}
+</div>
+{{end}}
+{{end}}

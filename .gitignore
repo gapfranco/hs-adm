@@ -1,0 +1,32 @@
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+build/
+bin/
+out/
+dist/
+data/
+ui/static/css/styles.css
+local.*
+
+# Testes e Cobertura
+*.test
+*.out
+coverage.txt
+profile.out
+
+# IDEs e Editores
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Variáveis de Ambiente
+.env
+hs-adm.conf
+
+# Dependências
+vendor/
+.cursor/

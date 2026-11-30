@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@font-face {
+    font-family: "Source Sans 3";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/static/fonts/source-sans-3-500.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Source Sans 3";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("/static/fonts/source-sans-3-600.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Source Sans 3";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/static/fonts/source-sans-3-700.woff2") format("woff2");
+}
+
+@theme {
+    --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+    --text-xs: 0.875rem;
+    --text-sm: 1rem;
+    --text-base: 1.125rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.375rem;
+    --text-2xl: 1.75rem;
+    --color-navy-50: #eef3f9;
+    --color-navy-100: #d9e5f2;
+    --color-navy-200: #b3cae6;
+    --color-navy-300: #82a6d4;
+    --color-navy-400: #4d7cbb;
+    --color-navy-500: #235a97;
+    --color-navy-600: #0b4276;
+    --color-navy-700: #02315e;
+    --color-navy-800: #042a4f;
+    --color-navy-900: #06223f;
+}
+
+@layer base {
+    html,
+    body {
+        color-scheme: light only;
+        font-weight: 500;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: auto;
+        -moz-osx-font-smoothing: auto;
+    }
+}
+
+@layer components {
+    .page-list-wide { @apply max-w-7xl mx-auto; }
+    .app-shell { @apply w-full max-w-[100rem] mx-auto px-4; }
+    .form-control {
+        @apply w-full h-10 px-3 text-sm font-medium leading-5 text-slate-900
+               border border-slate-300 rounded-lg bg-white
+               focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent;
+    }
+    .form-card { @apply bg-white rounded-xl border border-slate-200 shadow-sm p-6; }
+    .form-label { @apply block text-sm font-semibold text-slate-800 mb-1; }
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg
+               bg-navy-600 text-white hover:bg-navy-700
+               transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-2
+               disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-navy-600;
+    }
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg
+               bg-white border border-slate-300 text-slate-800 hover:bg-slate-50
+               transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-2;
+    }
+    .btn-sm { @apply min-h-11 px-3 py-2.5 text-sm sm:min-h-0 sm:py-1.5; }
+    .page-header-title { @apply text-2xl font-bold tracking-tight text-slate-900; }
+    .page-header-desc { @apply mt-1 text-sm font-medium text-slate-700; }
+    .flash-banner { @apply p-4 mb-6 rounded-xl border shadow-sm text-sm font-medium; }
+    .flash-error { @apply bg-red-50 text-red-800 border-red-200; }
+    .nav-link { @apply text-sm font-semibold px-3 h-10 flex items-center gap-1 border-b-2 transition-colors; }
+    .nav-link-active { @apply text-navy-600 border-navy-600; }
+    .nav-link-inactive { @apply text-slate-700 border-transparent hover:text-navy-600 hover:border-navy-200; }
+    .nav-dropdown {
+        color-scheme: light only;
+        background-color: #ffffff !important;
+        @apply absolute top-full left-0 min-w-[12rem] shadow-lg ring-1 ring-slate-900/5 rounded-xl py-2 z-50;
+    }
+    .nav-profile-toggle { @apply list-none cursor-pointer select-none; }
+    .nav-profile-toggle::-webkit-details-marker { display: none; }
+    .nav-profile-chevron { @apply shrink-0 size-1.5 rotate-45 border-b border-r border-current; }
+    .nav-profile[open] .nav-profile-chevron { @apply rotate-[225deg]; }
+    .nav-profile-links { @apply w-max max-w-64 max-h-[50vh] overflow-y-auto break-words; }
+    .nav-dropdown-item { @apply block mx-1 px-3 py-2 text-sm font-medium rounded-lg text-slate-800 hover:bg-navy-50 hover:text-navy-700 transition-colors; }
+    .nav-dropdown-item-active { @apply bg-navy-50 text-navy-800 font-bold; }
+    .nav-mobile-panel { @apply fixed inset-0 z-50 md:hidden; }
+    .nav-mobile-backdrop { @apply absolute inset-0 bg-slate-900/40; }
+    .nav-mobile-drawer {
+        @apply absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-xl flex flex-col;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-mobile-link { @apply block px-4 py-3 text-sm font-medium text-slate-800 hover:bg-navy-50 hover:text-navy-700 rounded-lg mx-2 transition-colors min-h-11; }
+    .nav-mobile-link-active { @apply bg-navy-50 text-navy-800 font-bold; }
+    .nav-mobile-section { @apply px-4 pt-4 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600 break-words; }
+    .nav-mobile-section-active { @apply text-navy-700; }
+    .user-avatar { @apply inline-flex items-center justify-center w-8 h-8 rounded-full bg-navy-100 text-navy-700 text-xs font-bold uppercase; }
+    .safe-main {
+        padding-left: max(1rem, env(safe-area-inset-left, 0px));
+        padding-right: max(1rem, env(safe-area-inset-right, 0px));
+        padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
+    }
+    .safe-nav {
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+}

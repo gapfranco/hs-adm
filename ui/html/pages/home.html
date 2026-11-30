@@ -1,0 +1,10 @@
+{{define "main"}}
+{{with .Data}}
+<div class="page-list-wide">
+    <h1 class="page-header-title">{{.Nome}}</h1>
+    {{if .Descricao}}
+    <p class="page-header-desc whitespace-pre-wrap break-words">{{.Descricao}}</p>
+    {{end}}
+</div>
+{{end}}
+{{end}}

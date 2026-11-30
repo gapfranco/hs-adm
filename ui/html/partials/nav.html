@@ -1,0 +1,32 @@
+{{define "nav"}}
+{{if .Menu}}
+<div class="hidden md:flex flex-wrap items-center min-w-0">
+    {{range .Menu}}
+    <details class="nav-profile relative max-w-full">
+        <summary class="nav-link nav-profile-toggle {{if .Ativo}}nav-link-active{{else}}nav-link-inactive{{end}}">
+            <span class="break-words min-w-0">{{.Nome}}</span>
+            <span aria-hidden="true" class="nav-profile-chevron"></span>
+        </summary>
+        <ul class="nav-dropdown nav-profile-links">
+            {{range .Aplicacoes}}
+            <li><a href="{{.Href}}" class="nav-dropdown-item {{if .Atual}}nav-dropdown-item-active{{end}}"{{if .Atual}} aria-current="{{.Atual}}"{{end}}>{{.Nome}}</a></li>
+            {{end}}
+        </ul>
+    </details>
+    {{end}}
+</div>
+{{end}}
+{{end}}
+
+{{define "nav_mobile"}}
+{{range .Menu}}
+<section>
+    <h2 class="nav-mobile-section {{if .Ativo}}nav-mobile-section-active{{end}}">{{.Nome}}</h2>
+    <ul>
+        {{range .Aplicacoes}}
+        <li><a href="{{.Href}}" class="nav-mobile-link {{if .Atual}}nav-mobile-link-active{{end}}"{{if .Atual}} aria-current="{{.Atual}}"{{end}}>{{.Nome}}</a></li>
+        {{end}}
+    </ul>
+</section>
+{{end}}
+{{end}}

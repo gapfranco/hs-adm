@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+build
+bin
+out
+dist
+data
+.vscode
+.idea
+*.exe
+*.test
+*.out
+coverage.txt

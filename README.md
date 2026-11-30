@@ -1,0 +1,43 @@
+# HS-ADM
+
+Serviço web da solução ERP `HS/ADM`. Usa a mesma interface de login e navegação do HS-Acesso e do HS-Financ. A página inicial mostra o nome e a descrição da solução no ERP. A sessão administrativa tem escopo global.
+
+## Configuração
+
+Copie `.env.example` para `.env` e preencha `DATABASE_URL` com a conexão do PostgreSQL do ERP. Variáveis já exportadas têm precedência sobre o arquivo.
+
+- `HTTP_ADDR` tem padrão `:4003`.
+- `COOKIE_SECURE=true` ativa cookies seguros para ambientes HTTPS. No HTTP local, deixe vazio ou use `false`.
+- `DATABASE_SSLMODE` substitui o modo SSL da URL. `DATABASE_CA_CERT` aceita o PEM da autoridade em `verify-ca` ou `verify-full`.
+- `NOME_EMPRESA` define o nome exibido no login.
+
+## Primeiro acesso administrativo
+
+1. Antes de subir o serviço, o ERP ou DBA aplica [docs/ddl-sg-adm-usuario.sql](docs/ddl-sg-adm-usuario.sql) no mesmo schema de `tbsg23_login`, concede `SELECT` na nova tabela ao usuário de banco do `hs-adm` e cadastra a solução `HS/ADM` em `tbsg20_solucao`.
+2. Para autorizar um administrador, insira em `tbsg_adm_usuario.id_usuario` o `sg23id_usu` da conta do ERP. Revise nominalmente os usuários com vínculos antigos do `HS/ADM` antes de conceder a autorização global.
+3. O administrador entra em `/login` com o e-mail e a senha do ERP. O primeiro acesso funciona antes do cadastro de grupos, empresas ou filiais.
+
+A senha é verificada com Argon2id. O `HS/ADM` verifica a autorização a cada novo login. Para revogar novos acessos, remova a linha do usuário da `tbsg_adm_usuario`. As sessões abertas expiram em até 24 horas ou quando o serviço reinicia. Os cookies do serviço são `hsadm_session` e `hsadm_csrf`. Os vínculos operacionais de outras soluções são cadastrados na `tbsg24_login_usu`.
+
+## Entrada pelo ERP
+
+O ERP registra o token na `tbsg07_mov_acesso` com o ID da solução `HS/ADM` e envia o campo `token` por formulário para `POST /sso`. `GET /sso?token=…` mantém a compatibilidade com o fluxo dos outros serviços. O usuário do token precisa estar autorizado em `tbsg_adm_usuario`. O `HS/ADM` usa o movimento do ERP para identificar o usuário e registrar a data e a hora de saída em `America/Sao_Paulo`. A entrada por SSO fica disponível quando o ERP consegue emitir o token.
+
+## Perfis e aplicações
+
+Os cadastros de perfis e aplicações serão definidos posteriormente. O menu começa vazio e carrega os vínculos do ERP a cada página autenticada. O schema do menu é o mesmo utilizado pelo HS-Acesso e pelo HS-Financ.
+
+Quando os cadastros estiverem definidos, vincule o perfil à solução por `tbsg14_perfil.sg14id_sol` e a aplicação ao perfil por `tbsg02_aplicacao.sg02id_perfil`. A aplicação aparece quando `sg02habilitado = 1`. `sg02rota_web` aceita um caminho interno iniciado por `/`. Aplicações com rota em branco abrem a página de função ainda em desenvolvimento.
+
+## Subir localmente
+
+```sh
+make build
+./build/hs-adm
+```
+
+Acesse `http://localhost:4003`. O build gera e incorpora o CSS Tailwind ao binário. `GET /healthz` indica que o servidor HTTP está respondendo.
+
+## Testes
+
+Execute `make test`. Para executar também os testes de integração, use dois bancos PostgreSQL isolados de teste em `TEST_DATABASE_URL` e `TEST_DATABASE_URL_EMPTY`. Os testes recriam as tabelas no primeiro banco a partir de [docs/ddl-provisorio.sql](docs/ddl-provisorio.sql) e [docs/ddl-sg-adm-usuario.sql](docs/ddl-sg-adm-usuario.sql) e verificam o comportamento do serviço diante do segundo banco vazio. O serviço verifica o schema na inicialização. O ERP ou DBA é responsável pelo schema e pelos cadastros.
