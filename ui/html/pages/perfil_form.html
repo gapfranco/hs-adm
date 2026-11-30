@@ -1,0 +1,80 @@
+{{define "main"}}
+{{$perfil := .Data.Perfil}}
+{{$base := .Data.BaseAplicacoes}}
+<div class="max-w-3xl mx-auto space-y-4">
+    <header>
+        <h1 class="page-header-title">{{if $perfil.ID}}Alterar perfil{{else}}Incluir perfil{{end}}</h1>
+        <p class="page-header-desc">Solução <strong>{{.Data.Solucao.Descricao}}</strong></p>
+    </header>
+
+    <form method="post" class="form-card space-y-5">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+        <fieldset>
+            <legend class="cadastro-secao">Identificação</legend>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="perfil-id" class="form-label">ID do perfil</label>
+                    <input id="perfil-id" class="form-control bg-slate-100" type="text" value="{{if $perfil.ID}}{{$perfil.ID}}{{else}}Automático{{end}}" readonly>
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="perfil-descricao" class="form-label">Descrição</label>
+                    <input id="perfil-descricao" class="form-control" type="text" name="descricao" value="{{$perfil.Descricao}}" maxlength="100" required>
+                </div>
+                <div>
+                    <label for="perfil-modulo" class="form-label">Módulo</label>
+                    <input id="perfil-modulo" class="form-control" type="text" name="modulo" value="{{$perfil.Modulo}}">
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+            <button type="submit" class="btn-primary">Salvar</button>
+            <a class="btn-secondary" href="{{.Data.Voltar}}">Voltar</a>
+        </div>
+    </form>
+
+    <section id="aplicacoes" aria-labelledby="aplicacoes-titulo" class="rounded-xl border border-slate-200 bg-white">
+        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <h2 id="aplicacoes-titulo" class="text-lg font-bold text-slate-900">Aplicações do perfil</h2>
+            {{if $perfil.ID}}
+            <a class="btn-primary btn-sm" href="{{$base}}/nova">Incluir aplicação</a>
+            {{else}}
+            <button class="btn-primary btn-sm" type="button" disabled>Incluir aplicação</button>
+            {{end}}
+        </header>
+        <div class="overflow-x-auto">
+            <table class="cadastro-grid" aria-labelledby="aplicacoes-titulo">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Habilitado</th>
+                        <th scope="col">Rota</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Data.Aplicacoes}}
+                    <tr>
+                        <td>{{.ID}}</td>
+                        <th scope="row">{{.Descricao}}</th>
+                        <td>{{if .Habilitado}}Sim{{else}}Não{{end}}</td>
+                        <td class="wrap-anywhere">{{.Rota}}</td>
+                        <td>
+                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                                <a class="cadastro-acao" href="{{$base}}/{{.ID}}/alterar" aria-label="Alterar aplicação {{or .Descricao .ID}}">Alterar</a>
+                                <a class="cadastro-acao text-red-700" href="{{$base}}/{{.ID}}/excluir" aria-label="Excluir aplicação {{or .Descricao .ID}}">Excluir</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="5" class="text-slate-600">{{if not $perfil.ID}}Salve o perfil para incluir aplicações.{{else if .Data.Paginacao.Anterior}}Nenhuma aplicação nesta página.{{else}}Nenhuma aplicação cadastrada para este perfil.{{end}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{template "paginacao_cadastro" .Data.Paginacao}}
+    </section>
+</div>
+{{end}}

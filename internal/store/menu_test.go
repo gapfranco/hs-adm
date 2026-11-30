@@ -79,12 +79,12 @@ func TestListarMenu(t *testing.T) {
 
 func TestRotaMenu(t *testing.T) {
 	for _, rota := range []string{"", "acessos", "https://example.com/a", "//example.com", "/%2fexample.com", `/\example.com`, `/ %5cexample.com`, "/%5cexample.com", "/%0d%0a/a", "/a/../b", "/a?x=1", "/a#b"} {
-		if got, ok := rotaMenu(rota); ok {
+		if got, ok := NormalizarRotaWeb(rota); ok {
 			t.Errorf("rota %q aceita como %q", rota, got)
 		}
 	}
 	for rota, quer := range map[string]string{"/": "/", "/acessos": "/acessos", "/horarios/": "/horarios/", "/relatórios": "/relat%C3%B3rios"} {
-		if got, ok := rotaMenu(rota); !ok || got != quer {
+		if got, ok := NormalizarRotaWeb(rota); !ok || got != quer {
 			t.Errorf("rota %q = %q, %t, esperado %q", rota, got, ok, quer)
 		}
 	}

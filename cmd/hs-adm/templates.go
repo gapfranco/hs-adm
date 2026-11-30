@@ -11,6 +11,7 @@ import (
 
 type templateData struct {
 	FlashError      string
+	FlashSuccess    string
 	IsAuthenticated bool
 	CurrentUser     string
 	CSRFToken       string

@@ -42,6 +42,7 @@ func (app *application) render(w http.ResponseWriter, r *http.Request, status in
 func (app *application) newTemplateData(r *http.Request) templateData {
 	data := templateData{
 		FlashError:      app.sessionManager.PopString(r.Context(), "flash_error"),
+		FlashSuccess:    app.sessionManager.PopString(r.Context(), "flash_success"),
 		IsAuthenticated: app.isAuthenticated(r),
 		CSRFToken:       nosurf.Token(r),
 	}

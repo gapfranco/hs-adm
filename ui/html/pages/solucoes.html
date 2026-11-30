@@ -1,0 +1,41 @@
+{{define "main"}}
+<div class="page-list-wide space-y-4">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="page-header-title">Soluções</h1>
+        <a class="btn-primary" href="/solucoes/nova">Incluir solução</a>
+    </header>
+
+    <div class="rounded-xl border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-t-xl">
+            <table class="cadastro-grid" aria-label="Soluções cadastradas">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Data.Solucoes}}
+                    <tr>
+                        <td>{{.ID}}</td>
+                        <th scope="row">{{.Descricao}}</th>
+                        <td>{{.Tipo}}</td>
+                        <td>
+                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                                <a class="cadastro-acao" href="/solucoes/{{.ID}}/alterar" aria-label="Alterar solução {{.Descricao}}">Alterar</a>
+                                <a class="cadastro-acao text-red-700" href="/solucoes/{{.ID}}/excluir" aria-label="Excluir solução {{.Descricao}}">Excluir</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="4" class="text-slate-600">{{if .Data.Paginacao.Anterior}}Nenhuma solução nesta página.{{else}}Nenhuma solução cadastrada.{{end}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{template "paginacao_cadastro" .Data.Paginacao}}
+    </div>
+</div>
+{{end}}

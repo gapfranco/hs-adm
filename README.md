@@ -23,11 +23,15 @@ A senha é verificada com Argon2id. O `HS/ADM` verifica a autorização a cada n
 
 O ERP registra o token na `tbsg07_mov_acesso` com o ID da solução `HS/ADM` e envia o campo `token` por formulário para `POST /sso`. `GET /sso?token=…` mantém a compatibilidade com o fluxo dos outros serviços. O usuário do token precisa estar autorizado em `tbsg_adm_usuario`. O `HS/ADM` usa o movimento do ERP para identificar o usuário e registrar a data e a hora de saída em `America/Sao_Paulo`. A entrada por SSO fica disponível quando o ERP consegue emitir o token.
 
-## Perfis e aplicações
+## Soluções, perfis e aplicações
 
-Os cadastros de perfis e aplicações serão definidos posteriormente. O menu começa vazio e carrega os vínculos do ERP a cada página autenticada. O schema do menu é o mesmo utilizado pelo HS-Acesso e pelo HS-Financ.
+Abra `/solucoes` para cadastrar soluções e manter os perfis vinculados. As listas mostram 15 registros por página. Depois de salvar uma nova solução, a tela de alteração permite incluir seus perfis. O nome `HS/ADM` identifica a solução administrativa e é protegido contra alteração e exclusão.
 
-Quando os cadastros estiverem definidos, vincule o perfil à solução por `tbsg14_perfil.sg14id_sol` e a aplicação ao perfil por `tbsg02_aplicacao.sg02id_perfil`. A aplicação aparece quando `sg02habilitado = 1`. `sg02rota_web` aceita um caminho interno iniciado por `/`. Aplicações com rota em branco abrem a página de função ainda em desenvolvimento.
+Na edição do perfil, o grid de aplicações mostra 10 registros por página. Ali é possível incluir, alterar e excluir as aplicações vinculadas ao perfil.
+
+O usuário de banco do serviço precisa de `SELECT`, `INSERT`, `UPDATE` e `DELETE` em `tbsg20_solucao`, `tbsg14_perfil` e `tbsg02_aplicacao` para a manutenção. A inclusão usa os IDs gerados pelo PostgreSQL. Se `sg20id_sol` ainda não tem geração automática, o DBA pode aplicar [docs/ddl-id-solucao.sql](docs/ddl-id-solucao.sql) no schema do ERP. A migração inicia a sequência acima dos IDs cadastrados. As inclusões do ERP também devem usar o gerador para manter a sequência alinhada.
+
+O menu carrega os vínculos do ERP a cada página autenticada. O perfil é vinculado à solução por `tbsg14_perfil.sg14id_sol` e a aplicação ao perfil por `tbsg02_aplicacao.sg02id_perfil`. A aplicação aparece quando `sg02habilitado = 1`. O campo **Rota** grava `sg02rota_web` e aceita caminhos internos como `/solucoes`. Aplicações com rota em branco abrem a página de função ainda em desenvolvimento.
 
 ## Subir localmente
 

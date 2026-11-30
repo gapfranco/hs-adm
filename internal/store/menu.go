@@ -55,7 +55,7 @@ SELECT p.sg14id_reg, btrim(p.sg14descr), a.sg02id_reg, btrim(a.sg02despro), `+ro
 			return nil, err
 		}
 		if aplicacao.Rota != "" {
-			rota, ok := rotaMenu(aplicacao.Rota)
+			rota, ok := NormalizarRotaWeb(aplicacao.Rota)
 			if !ok {
 				continue
 			}
@@ -84,8 +84,8 @@ func (p *PG) BuscarAplicacaoSemRota(ctx context.Context, solucao string, id int6
 	return nome, err
 }
 
-// rotaMenu aceita caminhos absolutos dentro do site e normaliza o escape da URL.
-func rotaMenu(valor string) (string, bool) {
+// NormalizarRotaWeb aceita caminhos absolutos dentro do site e normaliza o escape da URL.
+func NormalizarRotaWeb(valor string) (string, bool) {
 	if !strings.HasPrefix(valor, "/") || strings.ContainsAny(valor, "?#") || strings.IndexFunc(valor, unicode.IsSpace) >= 0 {
 		return "", false
 	}

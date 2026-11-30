@@ -39,6 +39,8 @@ type application struct {
 	ssoEntrada     entradaSSO
 	menu           repositorioMenu
 	solucao        buscadorSolucao
+	solucoes       repositorioSolucoes
+	aplicacoes     repositorioAplicacoes
 	relogio        func() time.Time
 	config         config.Config
 }
@@ -98,6 +100,8 @@ func main() {
 		ssoEntrada: pg,
 		menu:       pg,
 		solucao:    pg,
+		solucoes:   pg,
+		aplicacoes: pg,
 		config:     cfg,
 	}
 

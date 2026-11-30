@@ -75,6 +75,17 @@
                transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-2;
     }
     .btn-sm { @apply min-h-11 px-3 py-2.5 text-sm sm:min-h-0 sm:py-1.5; }
+    .btn-perigo {
+        @apply inline-flex items-center justify-center rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white
+               hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700;
+    }
+    .cadastro-grid { @apply w-full text-left text-sm; }
+    .cadastro-grid thead { @apply bg-navy-50 text-navy-800; }
+    .cadastro-grid th, .cadastro-grid td { @apply px-2 py-2.5 sm:px-4; }
+    .cadastro-grid tbody tr { @apply border-t border-slate-200; }
+    .cadastro-grid tbody th { @apply font-semibold break-words; }
+    .cadastro-acao { @apply font-semibold text-navy-700 underline underline-offset-2 hover:no-underline; }
+    .cadastro-secao { @apply mb-3 w-full border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wide text-navy-700; }
     .page-header-title { @apply text-2xl font-bold tracking-tight text-slate-900; }
     .page-header-desc { @apply mt-1 text-sm font-medium text-slate-700; }
     .flash-banner { @apply p-4 mb-6 rounded-xl border shadow-sm text-sm font-medium; }

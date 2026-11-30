@@ -1,0 +1,89 @@
+{{define "main"}}
+{{$solucao := .Data.Solucao}}
+<div class="page-list-wide space-y-4">
+    <h1 class="page-header-title">{{if $solucao.ID}}Alterar solução{{else}}Incluir solução{{end}}</h1>
+
+    <form method="post" class="form-card space-y-5">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+        <fieldset>
+            <legend class="cadastro-secao">Identificação</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="solucao-id" class="form-label">ID da solução</label>
+                    <input id="solucao-id" class="form-control bg-slate-100" type="text" value="{{if $solucao.ID}}{{$solucao.ID}}{{else}}Automático{{end}}" readonly>
+                </div>
+                <div class="lg:col-span-2">
+                    <label for="solucao-descricao" class="form-label">Descrição</label>
+                    <input id="solucao-descricao" class="form-control" type="text" name="descricao" maxlength="100" value="{{$solucao.Descricao}}" {{if .Data.NomeProtegido}}readonly aria-describedby="descricao-protegida"{{else}}required{{end}}>
+                    {{if .Data.NomeProtegido}}<p id="descricao-protegida" class="mt-1 text-xs text-slate-600">Identificador da solução administrativa.</p>{{end}}
+                </div>
+                <div>
+                    <label for="solucao-tipo" class="form-label">Tipo</label>
+                    <input id="solucao-tipo" class="form-control" type="text" inputmode="decimal" name="tipo" value="{{$solucao.Tipo}}">
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">Detalhes</legend>
+            <div class="space-y-4">
+                <div>
+                    <label for="solucao-link" class="form-label">Link</label>
+                    <input id="solucao-link" class="form-control" type="text" name="link" value="{{$solucao.Link}}">
+                </div>
+                <div>
+                    <label for="solucao-observacao" class="form-label">Observação</label>
+                    <textarea id="solucao-observacao" class="form-control h-auto min-h-16 py-2" name="observacao" maxlength="100" rows="2">{{$solucao.Observacao}}</textarea>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+            <button type="submit" class="btn-primary">Salvar</button>
+            <a class="btn-secondary" href="/solucoes">Voltar</a>
+        </div>
+    </form>
+
+    <section id="perfis" aria-labelledby="perfis-titulo" class="rounded-xl border border-slate-200 bg-white">
+        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <h2 id="perfis-titulo" class="text-lg font-bold text-slate-900">Perfis da solução</h2>
+            {{if $solucao.ID}}
+            <a class="btn-primary btn-sm" href="/solucoes/{{$solucao.ID}}/perfis/novo">Incluir perfil</a>
+            {{else}}
+            <button class="btn-primary btn-sm" type="button" disabled>Incluir perfil</button>
+            {{end}}
+        </header>
+        <div class="overflow-x-auto">
+            <table class="cadastro-grid" aria-labelledby="perfis-titulo">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Módulo</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Data.Perfis}}
+                    <tr>
+                        <td>{{.ID}}</td>
+                        <th scope="row">{{.Descricao}}</th>
+                        <td>{{.Modulo}}</td>
+                        <td>
+                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                                <a class="cadastro-acao" href="/solucoes/{{$solucao.ID}}/perfis/{{.ID}}/alterar" aria-label="Alterar perfil {{.Descricao}}">Alterar</a>
+                                <a class="cadastro-acao text-red-700" href="/solucoes/{{$solucao.ID}}/perfis/{{.ID}}/excluir" aria-label="Excluir perfil {{.Descricao}}">Excluir</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="4" class="text-slate-600">{{if not $solucao.ID}}Salve a solução para incluir perfis.{{else if .Data.Paginacao.Anterior}}Nenhum perfil nesta página.{{else}}Nenhum perfil cadastrado para esta solução.{{end}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{template "paginacao_cadastro" .Data.Paginacao}}
+    </section>
+</div>
+{{end}}

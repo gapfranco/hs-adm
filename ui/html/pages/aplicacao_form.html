@@ -1,0 +1,53 @@
+{{define "main"}}
+{{$aplicacao := .Data.Aplicacao}}
+<div class="page-list-wide space-y-4">
+    <header>
+        <h1 class="page-header-title">{{if $aplicacao.ID}}Alterar aplicação{{else}}Incluir aplicação{{end}}</h1>
+        <p class="page-header-desc">Perfil <strong>{{.Data.Perfil.Descricao}}</strong></p>
+    </header>
+
+    <form method="post" class="form-card space-y-5">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+        <fieldset>
+            <legend class="cadastro-secao">Identificação</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="aplicacao-id" class="form-label">ID do registro</label>
+                    <input id="aplicacao-id" class="form-control bg-slate-100" type="text" value="{{if $aplicacao.ID}}{{$aplicacao.ID}}{{else}}Automático{{end}}" readonly>
+                </div>
+                <div>
+                    <label for="aplicacao-nivel" class="form-label">Nível</label>
+                    <input id="aplicacao-nivel" class="form-control" type="number" step="1" name="nivel" value="{{with $aplicacao.Nivel}}{{.}}{{end}}">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="aplicacao-descricao" class="form-label">Descrição</label>
+                    <input id="aplicacao-descricao" class="form-control" type="text" name="descricao" value="{{$aplicacao.Descricao}}" maxlength="90">
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">Acesso e execução</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="aplicacao-habilitado" class="form-label">Habilitado</label>
+                    <select id="aplicacao-habilitado" class="form-control" name="habilitado">
+                        <option value="0" {{if not $aplicacao.Habilitado}}selected{{end}}>0 – Não</option>
+                        <option value="1" {{if $aplicacao.Habilitado}}selected{{end}}>1 – Sim</option>
+                    </select>
+                </div>
+                <div class="lg:col-span-3">
+                    <label for="aplicacao-rota" class="form-label">Rota</label>
+                    <input id="aplicacao-rota" class="form-control" type="text" name="rota" value="{{$aplicacao.Rota}}" placeholder="/solucoes" spellcheck="false" autocapitalize="none">
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+            <button type="submit" class="btn-primary">Salvar</button>
+            <a class="btn-secondary" href="{{.Data.Voltar}}">Voltar</a>
+        </div>
+    </form>
+</div>
+{{end}}

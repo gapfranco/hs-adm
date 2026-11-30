@@ -4,4 +4,19 @@
     {{.}}
 </div>
 {{end}}
+{{with .FlashSuccess}}
+<div class="flash-banner border-green-200 bg-green-50 text-green-800 max-w-3xl mx-auto" role="status">
+    {{.}}
+</div>
+{{end}}
+{{end}}
+
+{{define "paginacao_cadastro"}}
+{{if or .Anterior .Proxima}}
+<nav aria-label="Paginação" class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
+    {{if .Anterior}}<a class="btn-secondary btn-sm" href="{{.Anterior}}">Anterior</a>{{end}}
+    <span class="text-sm text-slate-700" aria-current="page">Página {{.Pagina}}</span>
+    {{if .Proxima}}<a class="btn-secondary btn-sm" href="{{.Proxima}}">Próxima</a>{{end}}
+</nav>
+{{end}}
 {{end}}
