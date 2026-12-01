@@ -147,7 +147,7 @@ func sessaoAuth(t *testing.T, app *application, idUsuario int64) []*http.Cookie 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := app.gravarAcessoSessao(req.WithContext(ctx), idUsuario, "a@b.c", 0); err != nil {
+	if err := app.gravarAcessoSessao(req.WithContext(ctx), idUsuario, "a@b.c"); err != nil {
 		t.Fatal(err)
 	}
 	token, _, err := app.sessionManager.Commit(ctx)

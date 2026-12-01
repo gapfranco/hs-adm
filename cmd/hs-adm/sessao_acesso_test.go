@@ -2,9 +2,9 @@ package main
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -48,27 +48,6 @@ func TestLoginPostAbreSessaoAdministrativa(t *testing.T) {
 	}
 }
 
-func TestSSOFalhaAoConsultarAutorizacaoNaoAutentica(t *testing.T) {
-	app := testApp(t, false)
-	app.tentativas = auth.NovoLimiteTentativas()
-	app.ssoEntrada = &stubSSO{err: errors.New("autorização indisponível")}
-
-	entrada := postSSO(t, app, nil, "token")
-	if entrada.Code != http.StatusInternalServerError {
-		t.Fatalf("SSO = %d, esperado 500", entrada.Code)
-	}
-
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	for _, cookie := range entrada.Result().Cookies() {
-		req.AddCookie(cookie)
-	}
-	home := httptest.NewRecorder()
-	app.routes().ServeHTTP(home, req)
-	if home.Code != http.StatusSeeOther || home.Header().Get("Location") != "/login" {
-		t.Fatalf("sessão após erro de autorização: %d %q", home.Code, home.Header().Get("Location"))
-	}
-}
-
 func verificaSessaoAdministrativa(t *testing.T, app *application, cookies []*http.Cookie, idUsuario int64, email string) context.Context {
 	t.Helper()
 	ctx := carregaSessao(t, app, cookies)
@@ -81,4 +60,56 @@ func verificaSessaoAdministrativa(t *testing.T, app *application, cookies []*htt
 		}
 	}
 	return ctx
+}
+
+// O HS/ADM só aceita usuário e senha. /sso não existe mais e não pode abrir sessão.
+func TestSSORemovidoNaoAbreSessao(t *testing.T) {
+	app := testApp(t, false)
+	form := url.Values{}
+	form.Set("token", "qualquer")
+	req := httptest.NewRequest(http.MethodPost, "/sso", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rr := httptest.NewRecorder()
+	app.routes().ServeHTTP(rr, req)
+	if rr.Code == http.StatusSeeOther && rr.Header().Get("Location") == "/" {
+		t.Fatalf("POST /sso não deveria autenticar: %d %s", rr.Code, rr.Header().Get("Location"))
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/sso?token=qualquer", nil)
+	rr = httptest.NewRecorder()
+	app.routes().ServeHTTP(rr, req)
+	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/login" {
+		t.Fatalf("GET /sso = %d %s, esperado redirecionar para /login", rr.Code, rr.Header().Get("Location"))
+	}
+}
+
+func carregaSessao(t *testing.T, app *application, cookies []*http.Cookie) context.Context {
+	t.Helper()
+	for _, c := range cookies {
+		if c.Name != "hsadm_session" {
+			continue
+		}
+		ctx, err := app.sessionManager.Load(context.Background(), c.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ctx
+	}
+	t.Fatal("sem cookie de sessão")
+	return nil
+}
+
+func logoutPost(t *testing.T, app *application, cookies []*http.Cookie, token string) *httptest.ResponseRecorder {
+	t.Helper()
+	form := url.Values{}
+	form.Set("csrf_token", token)
+	req := httptest.NewRequest(http.MethodPost, "/logout", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	rr := httptest.NewRecorder()
+	app.routes().ServeHTTP(rr, req)
+	return rr
 }

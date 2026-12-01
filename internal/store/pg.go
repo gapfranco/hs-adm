@@ -26,7 +26,6 @@ func (p *PG) RequireTables(ctx context.Context) error {
 		TableTbsg20Solucao,
 		TableTbsg14Perfil,
 		TableTbsg02Aplicacao,
-		TableTbsg07MovAcesso,
 	}
 	var missing []string
 	for _, name := range names {

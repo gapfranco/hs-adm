@@ -28,7 +28,7 @@ func commonHeaders(next http.Handler) http.Handler {
 func (app *application) logRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/healthz" {
-			app.logger.Info("pedido", "ip", r.RemoteAddr, "proto", r.Proto, "method", r.Method, "uri", uriParaLog(r))
+			app.logger.Info("pedido", "ip", r.RemoteAddr, "proto", r.Proto, "method", r.Method, "uri", r.URL.RequestURI())
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -60,7 +60,6 @@ func (app *application) requireAuthentication(next http.Handler) http.Handler {
 // preventCSRF usa COOKIE_SECURE. Em produção, atrás de HTTPS, o cookie vai
 // com Secure. No HTTP local a configuração fica desligada, senão o navegador
 // não guarda o cookie e o formulário é recusado.
-// /sso fica de fora: o ERP chama de outro site com o token.
 func (app *application) preventCSRF(next http.Handler) http.Handler {
 	csrfHandler := nosurf.New(next)
 	csrfHandler.SetBaseCookie(http.Cookie{
@@ -70,7 +69,6 @@ func (app *application) preventCSRF(next http.Handler) http.Handler {
 		Secure:   app.config.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
-	csrfHandler.ExemptPath("/sso")
 	return csrfHandler
 }
 

@@ -20,11 +20,6 @@ import (
 	"github.com/go-playground/form/v4"
 )
 
-type entradaSSO interface {
-	BuscarSessaoSSO(ctx context.Context, token string) (store.SessaoSSO, error)
-	RegistrarSaidaSSO(ctx context.Context, sg07id int64, agora time.Time) error
-}
-
 type buscadorSolucao interface {
 	BuscarSolucao(ctx context.Context, nome string) (store.Solucao, error)
 }
@@ -36,12 +31,10 @@ type application struct {
 	formDecoder    *form.Decoder
 	authn          auth.Authenticator
 	tentativas     *auth.Tentativas
-	ssoEntrada     entradaSSO
 	menu           repositorioMenu
 	solucao        buscadorSolucao
 	solucoes       repositorioSolucoes
 	aplicacoes     repositorioAplicacoes
-	relogio        func() time.Time
 	config         config.Config
 }
 
@@ -97,7 +90,6 @@ func main() {
 			Passwords: auth.Argon2idVerifier{},
 		},
 		tentativas: auth.NovoLimiteTentativas(),
-		ssoEntrada: pg,
 		menu:       pg,
 		solucao:    pg,
 		solucoes:   pg,

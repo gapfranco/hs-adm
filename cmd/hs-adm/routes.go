@@ -27,12 +27,7 @@ func (app *application) routes() http.Handler {
 	}
 
 	mux.Handle("GET /login", app.chain(http.HandlerFunc(app.login), dynamic...))
-	mux.Handle("GET /desconectado", app.chain(http.HandlerFunc(app.desconectado), dynamic...))
 	mux.Handle("POST /login", app.chain(http.HandlerFunc(app.loginPost), dynamic...))
-	// POST /sso é o caminho do ERP. GET fica só para compatibilidade.
-	// O ERP autentica a requisição com o token, mesmo vindo de outro site.
-	mux.Handle("GET /sso", app.chain(http.HandlerFunc(app.sso), dynamic...))
-	mux.Handle("POST /sso", app.chain(http.HandlerFunc(app.sso), dynamic...))
 
 	protected := http.NewServeMux()
 	protected.HandleFunc("GET /{$}", app.home)

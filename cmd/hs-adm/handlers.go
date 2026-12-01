@@ -47,7 +47,7 @@ func (app *application) loginPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	app.tentativas.LimparEmail(email)
-	if err := app.gravarAcessoSessao(r, user.IDUsu, user.Email, 0); err != nil {
+	if err := app.gravarAcessoSessao(r, user.IDUsu, user.Email); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
@@ -70,32 +70,12 @@ func enderecoIP(r *http.Request) string {
 }
 
 func (app *application) logoutPost(w http.ResponseWriter, r *http.Request) {
-	id := app.sessionManager.GetInt64(r.Context(), "sg07id")
-	if id > 0 {
-		if app.ssoEntrada == nil {
-			app.serverError(w, r, errors.New("sso indisponível"))
-			return
-		}
-		if err := app.ssoEntrada.RegistrarSaidaSSO(r.Context(), id, app.agora()); err != nil {
-			app.serverError(w, r, err)
-			return
-		}
-	}
 	if err := app.sessionManager.RenewToken(r.Context()); err != nil {
 		app.serverError(w, r, err)
 		return
 	}
 	app.limparAcessoSessao(r)
-	destino := "/login"
-	if id > 0 {
-		destino = "/desconectado"
-	}
-	http.Redirect(w, r, destino, http.StatusSeeOther)
-}
-
-func (app *application) desconectado(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	app.render(w, r, http.StatusOK, "desconectado.html", templateData{})
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
 func (app *application) home(w http.ResponseWriter, r *http.Request) {

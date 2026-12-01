@@ -1,6 +1,6 @@
 # HS-ADM
 
-Serviço web da solução ERP `HS/ADM`. Usa a mesma interface de login e navegação do HS-Acesso e do HS-Financ. A página inicial mostra o nome e a descrição da solução no ERP. A sessão administrativa tem escopo global.
+Serviço web da solução ERP `HS/ADM`. Usa a mesma interface visual do HS-Acesso e do HS-Financ, mas o acesso é feito só por e-mail e senha: não há entrada por SSO. A página inicial mostra o nome e a descrição da solução no ERP. A sessão administrativa tem escopo global.
 
 ## Configuração
 
@@ -18,10 +18,6 @@ Copie `.env.example` para `.env` e preencha `DATABASE_URL` com a conexão do Pos
 3. O administrador entra em `/login` com o e-mail e a senha do ERP. O primeiro acesso funciona antes do cadastro de grupos, empresas ou filiais.
 
 A senha é verificada com Argon2id. O `HS/ADM` verifica a autorização a cada novo login. Para revogar novos acessos, remova a linha do usuário da `tbsg_adm_usuario`. As sessões abertas expiram em até 24 horas ou quando o serviço reinicia. Os cookies do serviço são `hsadm_session` e `hsadm_csrf`. Os vínculos operacionais de outras soluções são cadastrados na `tbsg24_login_usu`.
-
-## Entrada pelo ERP
-
-O ERP registra o token na `tbsg07_mov_acesso` com o ID da solução `HS/ADM` e envia o campo `token` por formulário para `POST /sso`. `GET /sso?token=…` mantém a compatibilidade com o fluxo dos outros serviços. O usuário do token precisa estar autorizado em `tbsg_adm_usuario`. O `HS/ADM` usa o movimento do ERP para identificar o usuário e registrar a data e a hora de saída em `America/Sao_Paulo`. A entrada por SSO fica disponível quando o ERP consegue emitir o token.
 
 ## Soluções, perfis e aplicações
 

@@ -25,8 +25,6 @@ func baseTemplateFile(page string) string {
 	switch page {
 	case "login.html":
 		return "html/base_login.html"
-	case "desconectado.html":
-		return "html/base_desconectado.html"
 	default:
 		return shellTemplateFile
 	}
