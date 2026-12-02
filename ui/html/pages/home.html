@@ -1,10 +1,35 @@
 {{define "main"}}
 {{with .Data}}
-<div class="page-list-wide">
-    <h1 class="page-header-title">{{.Nome}}</h1>
-    {{if .Descricao}}
-    <p class="page-header-desc whitespace-pre-wrap break-words">{{.Descricao}}</p>
-    {{end}}
+<div class="page-list-wide space-y-6">
+    <section class="hero">
+        <p class="page-eyebrow">Solução ERP</p>
+        <h1 class="page-header-title">{{.Nome}}</h1>
+        {{if .Descricao}}
+        <p class="page-header-desc whitespace-pre-wrap break-words">{{.Descricao}}</p>
+        {{end}}
+    </section>
+
+    <section aria-labelledby="estrutura-titulo">
+        <h2 id="estrutura-titulo" class="cadastro-secao">Estrutura do menu</h2>
+        <div class="grid gap-4 md:grid-cols-3">
+            <a href="/solucoes" class="passo group">
+                <span class="passo-num" aria-hidden="true">01</span>
+                <span class="passo-titulo">Soluções</span>
+                <span class="text-sm font-medium text-slate-600">Cadastre as soluções web do ERP e abra os perfis de cada uma.</span>
+                <span class="mt-auto text-sm font-bold text-navy-600 group-hover:text-navy-800">Abrir cadastro &rarr;</span>
+            </a>
+            <div class="passo">
+                <span class="passo-num" aria-hidden="true">02</span>
+                <span class="passo-titulo">Perfis</span>
+                <span class="text-sm font-medium text-slate-600">Agrupe as aplicações em perfis. Cada perfil vira uma seção do menu.</span>
+            </div>
+            <div class="passo">
+                <span class="passo-num" aria-hidden="true">03</span>
+                <span class="passo-titulo">Aplicações</span>
+                <span class="text-sm font-medium text-slate-600">Defina nível, rota e habilitação de cada item que aparece no menu.</span>
+            </div>
+        </div>
+    </section>
 </div>
 {{end}}
 {{end}}

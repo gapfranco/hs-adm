@@ -1,20 +1,20 @@
 {{define "nav"}}
 {{if .Menu}}
-<div class="hidden md:flex flex-wrap items-center min-w-0">
-    {{range .Menu}}
-    <details class="nav-profile relative max-w-full">
-        <summary class="nav-link nav-profile-toggle {{if .Ativo}}nav-link-active{{else}}nav-link-inactive{{end}}">
-            <span class="break-words min-w-0">{{.Nome}}</span>
-            <span aria-hidden="true" class="nav-profile-chevron"></span>
+<nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Soluções e aplicações">
+    {{range $perfil := .Menu}}
+    <details class="nav-group" open>
+        <summary class="nav-link {{if $perfil.Ativo}}nav-link-active{{else}}nav-link-inactive{{end}}">
+            <span class="min-w-0 break-words">{{$perfil.Nome}}</span>
+            <span aria-hidden="true" class="nav-group-chevron"></span>
         </summary>
-        <ul class="nav-dropdown nav-profile-links">
-            {{range .Aplicacoes}}
-            <li><a href="{{.Href}}" class="nav-dropdown-item {{if .Atual}}nav-dropdown-item-active{{end}}"{{if .Atual}} aria-current="{{.Atual}}"{{end}}>{{.Nome}}</a></li>
+        <ul class="nav-group-links">
+            {{range $perfil.Aplicacoes}}
+            <li><a href="{{.Href}}" class="nav-item {{if .Atual}}nav-item-active{{end}}"{{if .Atual}} aria-current="{{.Atual}}"{{end}}>{{.Nome}}</a></li>
             {{end}}
         </ul>
     </details>
     {{end}}
-</div>
+</nav>
 {{end}}
 {{end}}
 

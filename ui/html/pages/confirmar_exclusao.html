@@ -1,13 +1,16 @@
 {{define "main"}}
-<div class="max-w-3xl mx-auto space-y-4">
-    <h1 class="page-header-title">{{.Data.Titulo}}</h1>
+<div class="mx-auto max-w-2xl space-y-6">
+    <header>
+        <p class="page-eyebrow">Confirmação</p>
+        <h1 class="page-header-title">{{.Data.Titulo}}</h1>
+    </header>
     <div class="form-card space-y-4">
         {{if .Data.Bloqueio}}
         <p>{{.Data.Bloqueio}}</p>
         <a class="btn-secondary" href="{{.Data.Voltar}}">Voltar</a>
         {{else}}
         <p>Confirma a exclusão de <strong>{{.Data.Nome}}</strong>?</p>
-        <form action="{{.Data.Acao}}" method="post" class="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+        <form action="{{.Data.Acao}}" method="post" class="form-actions">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             <button type="submit" class="btn-perigo">Confirmar exclusão</button>
             <a class="btn-secondary" href="{{.Data.Voltar}}">Cancelar</a>

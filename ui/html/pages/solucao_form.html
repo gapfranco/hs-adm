@@ -1,7 +1,10 @@
 {{define "main"}}
 {{$solucao := .Data.Solucao}}
-<div class="page-list-wide space-y-4">
-    <h1 class="page-header-title">{{if $solucao.ID}}Alterar solução{{else}}Incluir solução{{end}}</h1>
+<div class="page-list-wide space-y-6">
+    <header>
+        <p class="page-eyebrow">Soluções</p>
+        <h1 class="page-header-title">{{if $solucao.ID}}Alterar solução{{else}}Incluir solução{{end}}</h1>
+    </header>
 
     <form method="post" class="form-card space-y-5">
         <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
@@ -11,12 +14,12 @@
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <label for="solucao-id" class="form-label">ID da solução</label>
-                    <input id="solucao-id" class="form-control bg-slate-100" type="text" value="{{if $solucao.ID}}{{$solucao.ID}}{{else}}Automático{{end}}" readonly>
+                    <input id="solucao-id" class="form-control" type="text" value="{{if $solucao.ID}}{{$solucao.ID}}{{else}}Automático{{end}}" readonly>
                 </div>
                 <div class="lg:col-span-2">
                     <label for="solucao-descricao" class="form-label">Descrição</label>
                     <input id="solucao-descricao" class="form-control" type="text" name="descricao" maxlength="100" value="{{$solucao.Descricao}}" {{if .Data.NomeProtegido}}readonly aria-describedby="descricao-protegida"{{else}}required{{end}}>
-                    {{if .Data.NomeProtegido}}<p id="descricao-protegida" class="mt-1 text-xs text-slate-600">Identificador da solução administrativa.</p>{{end}}
+                    {{if .Data.NomeProtegido}}<p id="descricao-protegida" class="mt-1.5 text-xs font-medium text-slate-500">Identificador da solução administrativa.</p>{{end}}
                 </div>
                 <div>
                     <label for="solucao-tipo" class="form-label">Tipo</label>
@@ -39,15 +42,15 @@
             </div>
         </fieldset>
 
-        <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+        <div class="form-actions">
             <button type="submit" class="btn-primary">Salvar</button>
             <a class="btn-secondary" href="/solucoes">Voltar</a>
         </div>
     </form>
 
-    <section id="perfis" aria-labelledby="perfis-titulo" class="rounded-xl border border-slate-200 bg-white">
-        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <h2 id="perfis-titulo" class="text-lg font-bold text-slate-900">Perfis da solução</h2>
+    <section id="perfis" aria-labelledby="perfis-titulo" class="panel">
+        <header class="panel-header">
+            <h2 id="perfis-titulo" class="panel-title">Perfis da solução</h2>
             {{if $solucao.ID}}
             <a class="btn-primary btn-sm" href="/solucoes/{{$solucao.ID}}/perfis/novo">Incluir perfil</a>
             {{else}}
@@ -67,18 +70,18 @@
                 <tbody>
                     {{range .Data.Perfis}}
                     <tr>
-                        <td>{{.ID}}</td>
+                        <td class="cadastro-id" data-label="ID">{{.ID}}</td>
                         <th scope="row">{{.Descricao}}</th>
-                        <td>{{.Modulo}}</td>
+                        <td data-label="Módulo">{{.Modulo}}</td>
                         <td>
-                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            <div class="cadastro-acoes">
                                 <a class="cadastro-acao" href="/solucoes/{{$solucao.ID}}/perfis/{{.ID}}/alterar" aria-label="Alterar perfil {{.Descricao}}">Alterar</a>
                                 <a class="cadastro-acao text-red-700" href="/solucoes/{{$solucao.ID}}/perfis/{{.ID}}/excluir" aria-label="Excluir perfil {{.Descricao}}">Excluir</a>
                             </div>
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="4" class="text-slate-600">{{if not $solucao.ID}}Salve a solução para incluir perfis.{{else if .Data.Paginacao.Anterior}}Nenhum perfil nesta página.{{else}}Nenhum perfil cadastrado para esta solução.{{end}}</td></tr>
+                    <tr><td colspan="4" class="cadastro-vazio">{{if not $solucao.ID}}Salve a solução para incluir perfis.{{else if .Data.Paginacao.Anterior}}Nenhum perfil nesta página.{{else}}Nenhum perfil cadastrado para esta solução.{{end}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
