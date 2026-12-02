@@ -64,9 +64,20 @@
 
 @layer components {
     /* Estrutura */
-    .app-layout { @apply min-h-dvh lg:pl-64; }
+    .app-layout { @apply min-h-dvh transition-[padding] duration-200 ease-out lg:pl-64; }
     .app-sidebar {
-        @apply hidden lg:flex fixed inset-y-0 left-0 z-30 w-64 flex-col bg-navy-900 text-white;
+        @apply hidden lg:flex fixed inset-y-0 left-0 z-30 w-64 flex-col bg-navy-900 text-white transition-[translate,visibility] duration-200 ease-out;
+    }
+    .sidebar-collapsed .app-layout { @apply lg:pl-0; }
+    .sidebar-collapsed .app-sidebar { @apply lg:-translate-x-full lg:invisible; }
+    .sidebar-toggle {
+        @apply -ml-1.5 hidden cursor-pointer rounded-lg p-2 text-slate-700 transition-colors hover:bg-slate-100 hover:text-navy-900 lg:inline-flex
+               focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent-400/60;
+    }
+    .topbar-brand { @apply lg:hidden; }
+    .sidebar-collapsed .topbar-brand { @apply lg:inline-flex; }
+    @media (prefers-reduced-motion: reduce) {
+        .app-layout, .app-sidebar { transition: none; }
     }
     .app-topbar {
         @apply sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8;
