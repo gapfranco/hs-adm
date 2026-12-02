@@ -13,7 +13,31 @@ function toggleMobileMenu(open) {
     else btn?.focus();
 }
 
+const chaveSidebar = 'hs-adm:sidebar';
+
+function atualizarBotaoSidebar() {
+    const btn = document.querySelector('[data-sidebar-toggle]');
+    if (!btn) return;
+    const colapsada = document.documentElement.classList.contains('sidebar-collapsed');
+    const rotulo = colapsada ? 'Expandir menu lateral' : 'Recolher menu lateral';
+    btn.setAttribute('aria-expanded', colapsada ? 'false' : 'true');
+    btn.setAttribute('aria-label', rotulo);
+    btn.setAttribute('title', rotulo);
+}
+
+function alternarSidebar() {
+    const colapsada = document.documentElement.classList.toggle('sidebar-collapsed');
+    try {
+        localStorage.setItem(chaveSidebar, colapsada ? 'colapsada' : 'expandida');
+    } catch (e) { /* sem persistência */ }
+    atualizarBotaoSidebar();
+}
+
+atualizarBotaoSidebar();
+
 document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-sidebar-toggle]')) alternarSidebar();
+
     const mobile = e.target.closest('[data-mobile-menu]');
     if (mobile) {
         const mode = mobile.getAttribute('data-mobile-menu');
