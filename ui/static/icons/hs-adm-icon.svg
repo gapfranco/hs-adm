@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HS-ADM">
   <rect width="64" height="64" rx="14" fill="#0b4276"/>
-  <text x="32" y="42" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff">HS</text>
+  <text x="32" y="40" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff">HS</text>
+  <rect x="18" y="47" width="28" height="4" rx="2" fill="#f2b134"/>
 </svg>
