@@ -14,12 +14,6 @@ function toggleMobileMenu(open) {
 }
 
 document.addEventListener('click', function (e) {
-    document.querySelectorAll('.nav-profile[open]').forEach(function (el) {
-        if (!el.contains(e.target)) {
-            el.removeAttribute('open');
-        }
-    });
-
     const mobile = e.target.closest('[data-mobile-menu]');
     if (mobile) {
         const mode = mobile.getAttribute('data-mobile-menu');
@@ -29,10 +23,6 @@ document.addEventListener('click', function (e) {
 
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-        document.querySelectorAll('.nav-profile[open]').forEach(function (perfil) {
-            perfil.removeAttribute('open');
-            if (perfil.contains(e.target)) perfil.querySelector('summary').focus();
-        });
         toggleMobileMenu(false);
     }
 });

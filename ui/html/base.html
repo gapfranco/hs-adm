@@ -6,32 +6,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>HS-ADM</title>
     <meta name="color-scheme" content="light only">
-    <link rel="stylesheet" href="/static/css/styles.css?v=21">
+    <meta name="theme-color" content="#06223f">
+    <link rel="icon" type="image/svg+xml" href="/static/icons/hs-adm-icon.svg">
+    <link rel="preload" href="/static/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/styles.css?v=30">
     <meta name="csrf-token" content="{{.CSRFToken}}">
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans">
+<body class="bg-canvas text-slate-900 font-sans">
 
-<nav class="bg-white border-b border-slate-200 shadow-sm relative z-40 overflow-visible safe-nav">
-    <div class="app-shell overflow-visible">
-        <div class="flex justify-between items-center min-h-11 overflow-visible">
-            <div class="flex items-center gap-3 md:gap-6 min-w-0 overflow-visible">
+<div class="app-layout">
+    <aside class="app-sidebar" aria-label="Navegação principal">
+        <a href="/" class="brand px-5 pt-6 pb-5 text-white">
+            <img src="/static/icons/hs-adm-icon.svg" alt="" width="36" height="36" class="brand-mark h-9 w-9">
+            <span class="leading-tight">HS-ADM<span class="brand-sub">Hover &middot; ERP</span></span>
+        </a>
+        <div class="mx-5 border-t border-white/10"></div>
+        {{template "nav" .}}
+    </aside>
+
+    <div class="flex min-h-dvh flex-col">
+        <header class="app-topbar">
+            <div class="flex min-w-0 items-center gap-3">
                 {{if .Menu}}
-                <button type="button" data-mobile-menu="toggle" class="md:hidden p-1.5 -ml-1.5 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false" id="mobile-menu-btn">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <button type="button" data-mobile-menu="toggle" class="-ml-1.5 rounded-lg p-2 text-slate-700 hover:bg-slate-100 lg:hidden" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false" id="mobile-menu-btn">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 {{end}}
-                <a href="/" class="shrink-0 inline-flex items-center gap-2">
-                    <img src="/static/icons/hs-adm-icon.svg" alt="" width="24" height="24" class="h-6 w-6 rounded-md">
-                    <span class="text-lg font-bold text-navy-600 tracking-tight">HS-ADM</span>
+                <a href="/" class="brand text-navy-900 lg:hidden">
+                    <img src="/static/icons/hs-adm-icon.svg" alt="" width="28" height="28" class="brand-mark h-7 w-7">
+                    <span>HS-ADM</span>
                 </a>
-                {{template "nav" .}}
+                <span class="hidden text-sm font-semibold text-slate-500 lg:inline">Administração do ERP</span>
             </div>
             {{if .IsAuthenticated}}
-            <div class="flex items-center gap-3 shrink-0 overflow-visible">
+            <div class="flex shrink-0 items-center gap-3">
                 {{if .CurrentUser}}
-                <span class="hidden sm:flex items-center gap-2 text-sm font-semibold text-slate-800">
+                <span class="hidden items-center gap-2.5 text-sm font-semibold text-slate-800 sm:flex">
                     <span class="user-avatar">{{userInitial .CurrentUser}}</span>
-                    <span class="max-w-[8rem] truncate">{{.CurrentUser}}</span>
+                    <span class="max-w-[14rem] truncate">{{.CurrentUser}}</span>
                 </span>
                 {{end}}
                 <form action="/logout" method="POST">
@@ -40,18 +53,26 @@
                 </form>
             </div>
             {{end}}
-        </div>
+        </header>
+
+        <main class="safe-main flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            {{template "flash_banner" .}}
+            {{template "main" .}}
+        </main>
     </div>
-</nav>
+</div>
 
 {{if .Menu}}
 <div id="mobile-menu" class="nav-mobile-panel hidden" aria-hidden="true">
     <div class="nav-mobile-backdrop" data-mobile-menu="close"></div>
     <div class="nav-mobile-drawer">
-        <div class="flex items-center justify-between px-4 py-4 border-b border-slate-200">
-            <span class="font-semibold text-slate-900">Menu</span>
-            <button type="button" data-mobile-menu="close" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Fechar menu">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        <div class="flex items-center justify-between border-b border-white/10 px-4 py-4">
+            <span class="brand text-white">
+                <img src="/static/icons/hs-adm-icon.svg" alt="" width="32" height="32" class="brand-mark">
+                <span>Menu</span>
+            </span>
+            <button type="button" data-mobile-menu="close" class="rounded-lg p-2 text-navy-200 hover:bg-white/10 hover:text-white" aria-label="Fechar menu">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         <div class="flex-1 overflow-y-auto py-2">
@@ -61,12 +82,7 @@
 </div>
 {{end}}
 
-<main class="app-shell py-4 sm:py-5 safe-main">
-    {{template "flash_banner" .}}
-    {{template "main" .}}
-</main>
-
-<script src="/static/js/shell.js?v=8"></script>
+<script src="/static/js/shell.js?v=9"></script>
 </body>
 </html>
 {{end}}
