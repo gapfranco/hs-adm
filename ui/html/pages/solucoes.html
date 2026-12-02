@@ -1,12 +1,19 @@
 {{define "main"}}
-<div class="page-list-wide space-y-4">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="page-header-title">Soluções</h1>
-        <a class="btn-primary" href="/solucoes/nova">Incluir solução</a>
+<div class="page-list-wide space-y-6">
+    <header class="page-header">
+        <div>
+            <p class="page-eyebrow">Cadastros</p>
+            <h1 class="page-header-title">Soluções</h1>
+            <p class="page-header-desc">Soluções web do ERP e os perfis vinculados a cada uma.</p>
+        </div>
+        <a class="btn-primary" href="/solucoes/nova">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+            Incluir solução
+        </a>
     </header>
 
-    <div class="rounded-xl border border-slate-200 bg-white">
-        <div class="overflow-x-auto rounded-t-xl">
+    <div class="panel">
+        <div class="overflow-x-auto">
             <table class="cadastro-grid" aria-label="Soluções cadastradas">
                 <thead>
                     <tr>
@@ -19,18 +26,18 @@
                 <tbody>
                     {{range .Data.Solucoes}}
                     <tr>
-                        <td>{{.ID}}</td>
+                        <td class="cadastro-id" data-label="ID">{{.ID}}</td>
                         <th scope="row">{{.Descricao}}</th>
-                        <td>{{.Tipo}}</td>
+                        <td data-label="Tipo">{{.Tipo}}</td>
                         <td>
-                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            <div class="cadastro-acoes">
                                 <a class="cadastro-acao" href="/solucoes/{{.ID}}/alterar" aria-label="Alterar solução {{.Descricao}}">Alterar</a>
                                 <a class="cadastro-acao text-red-700" href="/solucoes/{{.ID}}/excluir" aria-label="Excluir solução {{.Descricao}}">Excluir</a>
                             </div>
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="4" class="text-slate-600">{{if .Data.Paginacao.Anterior}}Nenhuma solução nesta página.{{else}}Nenhuma solução cadastrada.{{end}}</td></tr>
+                    <tr><td colspan="4" class="cadastro-vazio">{{if .Data.Paginacao.Anterior}}Nenhuma solução nesta página.{{else}}Nenhuma solução cadastrada.{{end}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
