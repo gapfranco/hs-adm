@@ -1,32 +1,18 @@
 {{define "main"}}
 {{with .Data}}
-<div class="page-list-wide space-y-6">
-    <section class="hero">
-        <p class="page-eyebrow">Solução ERP</p>
-        <h1 class="page-header-title">{{.Nome}}</h1>
-        {{if .Descricao}}
-        <p class="page-header-desc whitespace-pre-wrap break-words">{{.Descricao}}</p>
-        {{end}}
-    </section>
-
-    <section aria-labelledby="estrutura-titulo">
-        <h2 id="estrutura-titulo" class="cadastro-secao">Estrutura do menu</h2>
-        <div class="grid gap-4 md:grid-cols-3">
-            <a href="/solucoes" class="passo group">
-                <span class="passo-num" aria-hidden="true">01</span>
-                <span class="passo-titulo">Soluções</span>
-                <span class="text-sm font-medium text-slate-600">Cadastre as soluções web do ERP e abra os perfis de cada uma.</span>
-                <span class="mt-auto text-sm font-bold text-navy-600 group-hover:text-navy-800">Abrir cadastro &rarr;</span>
-            </a>
-            <div class="passo">
-                <span class="passo-num" aria-hidden="true">02</span>
-                <span class="passo-titulo">Perfis</span>
-                <span class="text-sm font-medium text-slate-600">Agrupe as aplicações em perfis. Cada perfil vira uma seção do menu.</span>
+<div class="page-list-wide">
+    <section class="login-aside welcome-card" aria-labelledby="boas-vindas">
+        <img src="/static/login-bg.jpg?v=2" alt="" class="absolute inset-0 h-full w-full object-cover opacity-45">
+        <div class="relative z-20 flex min-h-[18rem] flex-col justify-between gap-10 p-6 sm:min-h-[22rem] sm:p-10 lg:p-12">
+            <div class="flex items-center gap-3">
+                <img src="/static/icons/hs-adm-icon.svg" alt="" width="44" height="44" class="h-11 w-11 rounded-xl">
+                <div class="font-display text-xl font-bold leading-tight tracking-tight">HS-ADM<span class="brand-sub">Hover &middot; ERP</span></div>
             </div>
-            <div class="passo">
-                <span class="passo-num" aria-hidden="true">03</span>
-                <span class="passo-titulo">Aplicações</span>
-                <span class="text-sm font-medium text-slate-600">Defina nível, rota e habilitação de cada item que aparece no menu.</span>
+            <div>
+                <div class="mb-5 h-1.5 w-16 bg-accent-400"></div>
+                <p id="boas-vindas" class="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-accent-300">Bem-vindo{{with $.CurrentUser}}, {{.}}{{end}}</p>
+                <h1 class="page-header-title">{{.Nome}}</h1>
+                <p class="mt-4 max-w-xl whitespace-pre-wrap break-words text-base font-medium text-navy-100">{{if .Descricao}}{{.Descricao}}{{else}}Soluções, perfis e aplicações que alimentam o menu de todo o ERP, em um só lugar.{{end}}</p>
             </div>
         </div>
     </section>

@@ -41,5 +41,8 @@ func TestHomeMostraSolucao(t *testing.T) {
 		if titulo < 0 || descricao <= titulo {
 			t.Errorf("%s sem título seguido da descrição escapada", alvo)
 		}
+		if !strings.Contains(body, "Bem-vindo, ") || strings.Contains(body, "Estrutura do menu") {
+			t.Errorf("%s sem boas-vindas ou ainda com os cards removidos", alvo)
+		}
 	}
 }
