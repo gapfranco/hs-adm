@@ -1,0 +1,165 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func semearAcessos(t *testing.T, pg *PG) Acesso {
+	t.Helper()
+	ctx := context.Background()
+	for _, sql := range []string{
+		`INSERT INTO tbsg13_grupo_empresa VALUES (1, 'Grupo Um'), (2, 'Grupo Dois')`,
+		`INSERT INTO tbca07_empresa (ca07id_reg, ca07id_grupo, ca07codemp, ca07desemp) VALUES
+			(1, 1, 10, 'Empresa 10'), (2, 2, 10, 'Outra empresa 10'), (3, 2, 20, 'Empresa 20')`,
+		`INSERT INTO tbca22_filial (ca22id_reg, ca22id_grupo, ca22codemp, ca22local, ca22deslocal) VALUES
+			(1, 1, 10, 0, 'Matriz'), (2, 2, 20, 1, 'Filial 1')`,
+		`INSERT INTO tbsg20_solucao (sg20id_sol, sg20descr_sol) VALUES (1, 'Financeiro'), (2, 'Estoque')`,
+		`INSERT INTO tbsg14_perfil (sg14id_reg, sg14descr, sg14id_sol) VALUES (1, 'Contas', 1), (2, 'Depósito', 2)`,
+		`INSERT INTO tbsg02_aplicacao (sg02codpro, sg02despro, sg02id_perfil) VALUES
+			('FIN001', 'Contas a pagar', 1), ('EST001', 'Saldo', 2)`,
+		`INSERT INTO tbsg01_usuario (sg01email, sg01id_grupo, sg01id_usu, sg01desusu_r) VALUES
+			('ana@example.com', 1, 100, 'ANA'), ('beto@example.com', 2, 100, ''), ('caio@example.com', 2, 101, 'CAIO')`,
+	} {
+		if _, err := pg.pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return Acesso{Grupo: 1, Empresa: 10, Filial: 0, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100}
+}
+
+func TestManutencaoDeAcessos(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	a := semearAcessos(t, pg)
+
+	ref, err := pg.ValidarAcesso(ctx, a)
+	if err != nil || ref != (ReferenciasAcesso{true, true, true, true, true, true, true}) {
+		t.Fatalf("referências válidas = %+v, %v", ref, err)
+	}
+
+	a.Consulta, a.Super = true, true
+	a.ID, err = pg.IncluirAcesso(ctx, a)
+	if err != nil || a.ID <= 0 {
+		t.Fatalf("inclusão = %d, %v", a.ID, err)
+	}
+	var super, inclusao, consulta int
+	if err := pg.pool.QueryRow(ctx, `SELECT sg15super, sg15inclusao, sg15consulta
+        FROM tbsg15_painel_aplic WHERE sg15id_reg = $1`, a.ID).Scan(&super, &inclusao, &consulta); err != nil {
+		t.Fatal(err)
+	}
+	if super != 1 || inclusao != 0 || consulta != 1 {
+		t.Fatalf("flags gravadas = super %d, inclusão %d, consulta %d; esperado 1, 0, 1", super, inclusao, consulta)
+	}
+
+	lido, err := pg.BuscarAcesso(ctx, a.ID)
+	if err != nil || lido != a {
+		t.Fatalf("busca = %+v, %v; esperado %+v", lido, err, a)
+	}
+
+	lista, err := pg.ListarAcessos(ctx, 10, 0)
+	if err != nil || len(lista) != 1 {
+		t.Fatalf("lista = %+v, %v", lista, err)
+	}
+	l := lista[0]
+	if l.GrupoDesc != "Grupo Um" || l.EmpresaDesc != "Empresa 10" || l.FilialDesc != "Matriz" ||
+		l.SolucaoDesc != "Financeiro" || l.PerfilDesc != "Contas" || l.AplicacaoDesc != "Contas a pagar" ||
+		l.UsuarioDesc != "ANA" || !l.Super {
+		t.Fatalf("linha do grid = %+v", l)
+	}
+
+	duplicado := a
+	duplicado.ID = 0
+	if existe, err := pg.ExisteAcesso(ctx, duplicado); err != nil || !existe {
+		t.Fatalf("duplicado = %v, %v", existe, err)
+	}
+	if existe, err := pg.ExisteAcesso(ctx, a); err != nil || existe {
+		t.Fatalf("o próprio registro não é duplicado: %v, %v", existe, err)
+	}
+
+	a.Super, a.Consulta, a.Alteracao = false, false, true
+	if err := pg.AlterarAcesso(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	if lido, _ := pg.BuscarAcesso(ctx, a.ID); lido != a {
+		t.Fatalf("após alterar = %+v, esperado %+v", lido, a)
+	}
+
+	if err := pg.ExcluirAcesso(ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pg.ExcluirAcesso(ctx, a.ID); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("exclusão repetida = %v", err)
+	}
+	if err := pg.AlterarAcesso(ctx, a); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("alteração de registro excluído = %v", err)
+	}
+}
+
+func TestValidarAcessoExigePertencimentoEmCadaNivel(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	base := semearAcessos(t, pg)
+
+	casos := []struct {
+		nome  string
+		muda  func(*Acesso)
+		falta func(ReferenciasAcesso) bool
+	}{
+		{"empresa de outro grupo", func(a *Acesso) { a.Empresa = 20 }, func(r ReferenciasAcesso) bool { return r.Empresa }},
+		{"filial de outra empresa", func(a *Acesso) { a.Filial = 1 }, func(r ReferenciasAcesso) bool { return r.Filial }},
+		{"perfil de outra solução", func(a *Acesso) { a.Solucao = 2 }, func(r ReferenciasAcesso) bool { return r.Perfil }},
+		{"aplicação de outro perfil", func(a *Acesso) { a.Aplicacao = "EST001" }, func(r ReferenciasAcesso) bool { return r.Aplicacao }},
+		{"usuário de outro grupo", func(a *Acesso) { a.Usuario = 101 }, func(r ReferenciasAcesso) bool { return r.Usuario }},
+		{"grupo inexistente", func(a *Acesso) { a.Grupo = 9 }, func(r ReferenciasAcesso) bool { return r.Grupo }},
+		{"solução inexistente", func(a *Acesso) { a.Solucao = 9 }, func(r ReferenciasAcesso) bool { return r.Solucao }},
+	}
+	for _, c := range casos {
+		a := base
+		c.muda(&a)
+		ref, err := pg.ValidarAcesso(ctx, a)
+		if err != nil || c.falta(ref) {
+			t.Errorf("%s: referências = %+v, %v; o nível deveria ser recusado", c.nome, ref, err)
+		}
+	}
+}
+
+func TestOpcoesAcessoUsaDescricaoOuEmailDoUsuario(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	semearAcessos(t, pg)
+
+	o, err := pg.OpcoesAcesso(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(o.Grupos) != 2 || len(o.Empresas) != 3 || len(o.Filiais) != 2 || len(o.Solucoes) != 2 ||
+		len(o.Perfis) != 2 || len(o.Aplicacoes) != 2 || len(o.Usuarios) != 3 {
+		t.Fatalf("opções = %+v", o)
+	}
+	if o.Usuarios[1] != (OpcaoUsuario{Grupo: 2, ID: 100, Descricao: "beto@example.com"}) {
+		t.Fatalf("usuário sem nome reduzido = %+v", o.Usuarios[1])
+	}
+}
+
+func TestListarAcessosPagina(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	a := semearAcessos(t, pg)
+	for i := range 4 {
+		a.Filial = int32(i)
+		if _, err := pg.IncluirAcesso(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lista, err := pg.ListarAcessos(ctx, 3, 3)
+	if err != nil || len(lista) != 1 {
+		t.Fatalf("segunda página = %+v, %v", lista, err)
+	}
+}

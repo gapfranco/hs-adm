@@ -103,7 +103,8 @@ func clean(t *testing.T, pg *PG) {
 	_, err := pg.pool.Exec(context.Background(), `
 		TRUNCATE tbsg07_mov_acesso, tbsg_adm_usuario,
 		tbsg02_aplicacao, tbsg14_perfil,
-			tbsg24_login_usu, tbsg23_login, tbsg20_solucao, tbca07_empresa, tbca22_filial
+			tbsg24_login_usu, tbsg23_login, tbsg20_solucao, tbca07_empresa, tbca22_filial,
+			tbsg13_grupo_empresa, tbsg01_usuario, tbsg15_painel_aplic
 			RESTART IDENTITY`)
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +115,8 @@ func resetSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err := pool.Exec(ctx, `
 		DROP TABLE IF EXISTS tbsg07_mov_acesso, tbsg_adm_usuario,
 		tbsg02_aplicacao, tbsg14_perfil,
-			tbsg24_login_usu, tbsg23_login, tbsg20_solucao, tbca07_empresa, tbca22_filial CASCADE`); err != nil {
+			tbsg24_login_usu, tbsg23_login, tbsg20_solucao, tbca07_empresa, tbca22_filial,
+			tbsg13_grupo_empresa, tbsg01_usuario, tbsg15_painel_aplic CASCADE`); err != nil {
 		return err
 	}
 	for _, arquivo := range []string{"ddl-provisorio.sql", "ddl-sg-adm-usuario.sql"} {
