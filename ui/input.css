@@ -226,6 +226,12 @@
     }
 }
 
+@media (min-width: 40rem) {
+    .cadastro-grid-larga th, .cadastro-grid-larga td { padding-inline: 0.75rem; }
+    .cadastro-grid-larga th:first-child, .cadastro-grid-larga td:first-child { padding-left: 1.25rem; }
+    .cadastro-grid-larga th:last-child, .cadastro-grid-larga td:last-child { padding-right: 1.25rem; }
+}
+
 @media (max-width: 39.99rem) {
     .cadastro-grid thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .cadastro-grid, .cadastro-grid tbody { display: block; }

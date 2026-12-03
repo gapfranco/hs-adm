@@ -1,5 +1,5 @@
 {{define "main"}}
-<div class="page-list-wide max-w-7xl space-y-6">
+<div class="page-list-wide max-w-none space-y-6">
     <header class="page-header">
         <div>
             <p class="page-eyebrow">Cadastros</p>
@@ -14,7 +14,7 @@
 
     <div class="panel">
         <div class="overflow-x-auto">
-            <table class="cadastro-grid" aria-label="Acessos cadastrados">
+            <table class="cadastro-grid cadastro-grid-larga" aria-label="Acessos cadastrados">
                 <thead>
                     <tr>
                         <th scope="col">Grupo</th>
@@ -30,13 +30,13 @@
                 <tbody>
                     {{range .Data.Acessos}}
                     <tr>
-                        <th scope="row" data-label="Grupo">{{rotulo .Grupo .GrupoDesc}}</th>
-                        <td data-label="Empresa">{{rotulo .Empresa .EmpresaDesc}}</td>
-                        <td data-label="Filial">{{rotulo .Filial .FilialDesc}}</td>
-                        <td data-label="Solução">{{rotulo .Solucao .SolucaoDesc}}</td>
-                        <td data-label="Perfil">{{rotulo .Perfil .PerfilDesc}}</td>
-                        <td data-label="Aplicação">{{rotulo .Aplicacao .AplicacaoDesc}}</td>
-                        <td data-label="Usuário">{{rotulo .Usuario .UsuarioDesc}}</td>
+                        <th scope="row" data-label="Grupo" class="sm:min-w-28">{{rotulo .Grupo .GrupoDesc}}</th>
+                        <td data-label="Empresa" class="sm:min-w-28">{{rotulo .Empresa .EmpresaDesc}}</td>
+                        <td data-label="Filial" class="sm:min-w-28">{{rotulo .Filial .FilialDesc}}</td>
+                        <td data-label="Solução" class="sm:whitespace-nowrap">{{rotulo .Solucao .SolucaoDesc}}</td>
+                        <td data-label="Perfil" class="sm:min-w-28">{{rotulo .Perfil .PerfilDesc}}</td>
+                        <td data-label="Aplicação" class="sm:min-w-28">{{rotulo .Aplicacao .AplicacaoDesc}}</td>
+                        <td data-label="Usuário" class="sm:whitespace-nowrap">{{rotulo .Usuario .UsuarioDesc}}</td>
                         <td>
                             <div class="cadastro-acoes flex-nowrap">
                                 <a class="cadastro-acao" href="/acessos/{{.ID}}/alterar" aria-label="Alterar acesso de {{rotulo .Usuario .UsuarioDesc}} à aplicação {{.Aplicacao}}">Alterar</a>
