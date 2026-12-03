@@ -450,3 +450,30 @@ func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
 		t.Error("o filtro continua selecionado na página 2")
 	}
 }
+
+func TestGridDeAcessosMantemAOrdemDoStoreEntrePaginasComFiltro(t *testing.T) {
+	f := novoFakeAcessos(0)
+	f.opcoes.Grupos = []store.OpcaoGrupo{{ID: 1, Descricao: "Grupo Um"}, {ID: 2, Descricao: "Grupo Dois"}}
+	for i := int64(1); i <= 20; i++ {
+		l := linhaAcesso(i, 2, 10, 0, 1, 5)
+		l.Acesso.Aplicacao = fmt.Sprintf("APP%02d", 21-i)
+		l.AplicacaoDesc = fmt.Sprintf("Registro %02d", 21-i)
+		f.linhas = append(f.linhas, l)
+	}
+	f.linhas = append(f.linhas, linhaAcesso(99, 1, 10, 0, 1, 5))
+	app, cookies := acessosApp(t, f)
+
+	ordem := func(body string) []string {
+		var out []string
+		for _, parte := range strings.Split(body, "Registro ")[1:] {
+			out = append(out, parte[:2])
+		}
+		return out
+	}
+	pagina1, _ := getAuthed(t, app, cookies, "/acessos?grupo=2")
+	pagina2, _ := getAuthed(t, app, cookies, "/acessos?grupo=2&pagina=2")
+	todas := append(ordem(pagina1), ordem(pagina2)...)
+	if len(todas) != 20 || todas[0] != "20" || todas[14] != "06" || todas[15] != "05" || todas[19] != "01" {
+		t.Errorf("a página 2 deve continuar a página 1, na ordem recebida do store: %v", todas)
+	}
+}

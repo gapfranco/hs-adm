@@ -288,7 +288,81 @@ func TestListarAcessosComFiltros(t *testing.T) {
 	if err != nil || len(segunda) != 1 || segunda[0].Grupo != 2 {
 		t.Fatalf("segunda página filtrada = %+v, %v", segunda, err)
 	}
-	if primeira[1].ID >= segunda[0].ID {
-		t.Errorf("a paginação com filtro deve manter a ordem por id: %d, %d", primeira[1].ID, segunda[0].ID)
+	completa, err := pg.ListarAcessos(ctx, filtro, 10, 0)
+	if err != nil || len(completa) != 3 || completa[1].ID != primeira[1].ID || completa[2].ID != segunda[0].ID {
+		t.Errorf("a página 2 deve continuar a página 1: %+v, %+v, %+v, %v", primeira, segunda, completa, err)
+	}
+}
+
+func TestListarAcessosOrdenaPorDescricaoDeCadaChave(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	semearAcessos(t, pg)
+	for _, sql := range []string{
+		`UPDATE tbsg20_solucao SET sg20descr_sol = 'financeiro' WHERE sg20id_sol = 1`,
+		`UPDATE tbsg20_solucao SET sg20descr_sol = 'Zebra' WHERE sg20id_sol = 2`,
+	} {
+		if _, err := pg.pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	ids := map[int64]string{}
+	for nome, a := range map[string]Acesso{
+		"A": {Grupo: 1, Empresa: 10, Filial: 0, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+		"B": {Grupo: 2, Empresa: 10, Filial: 0, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+		"C": {Grupo: 2, Empresa: 20, Filial: 1, Solucao: 2, Perfil: 2, Aplicacao: "EST001", Usuario: 101},
+		"D": {Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+		"E": {Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "33", Usuario: 100},
+		"F": {Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 101},
+	} {
+		id, err := pg.IncluirAcesso(ctx, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[id] = nome
+	}
+	ordem := func(f FiltroAcesso, limite int, desloc int64) string {
+		lista, err := pg.ListarAcessos(ctx, f, limite, desloc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out string
+		for _, l := range lista {
+			out += ids[l.ID]
+		}
+		return out
+	}
+	n := func(v int32) *int32 { return &v }
+
+	// Grupo Dois antes de Grupo Um (alfabético, não pelo código); "Empresa 20"
+	// antes de "Outra empresa 10"; "financeiro" (minúsculo) antes de "Zebra";
+	// por aplicação, "Contas a pagar" antes de "Sem código"; por usuário,
+	// beto@example.com antes de CAIO.
+	if got := ordem(FiltroAcesso{}, 10, 0); got != "DFECBA" {
+		t.Fatalf("ordem alfabética = %q, esperado DFECBA", got)
+	}
+	if got := ordem(FiltroAcesso{Solucao: n(1)}, 10, 0); got != "DFEBA" {
+		t.Errorf("ordem com filtro = %q, esperado DFEBA", got)
+	}
+
+	for _, f := range []FiltroAcesso{{}, {Grupo: n(2)}, {Solucao: n(1)}} {
+		completa := ordem(f, 10, 0)
+		var paginas string
+		for desloc := int64(0); desloc < int64(len(completa)); desloc += 2 {
+			paginas += ordem(f, 2, desloc)
+		}
+		if paginas != completa {
+			t.Errorf("filtro %+v: páginas de 2 = %q, lista completa = %q", f, paginas, completa)
+		}
+	}
+
+	// Sem descrição, vale o código: a empresa 10 do grupo 2 passa à frente.
+	if _, err := pg.pool.Exec(ctx, `UPDATE tbca07_empresa SET ca07desemp = NULL WHERE ca07id_grupo = 2 AND ca07codemp = 10`); err != nil {
+		t.Fatal(err)
+	}
+	if got := ordem(FiltroAcesso{}, 10, 0); got != "BDFECA" {
+		t.Errorf("ordem com descrição nula = %q, esperado BDFECA", got)
 	}
 }

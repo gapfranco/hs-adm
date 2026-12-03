@@ -133,6 +133,25 @@ type FiltroAcesso struct {
 	Perfil  *int32
 }
 
+// chaveOrdem é o que ordena uma coluna do grid: a descrição exibida, sem
+// diferenciar maiúsculas de minúsculas, ou o código (com zeros à esquerda,
+// para os números se comporem) quando não há descrição. O código desempata
+// descrições iguais.
+func chaveOrdem(descricao, codigo string) string {
+	return `COALESCE(NULLIF(lower(btrim(` + descricao + `)), ''), lpad(` + codigo + `::text, 10, '0')), ` + codigo
+}
+
+// ordemAcessos classifica o grid por grupo, empresa, filial, solução, perfil,
+// aplicação e usuário; sg15id_reg é o desempate final que estabiliza a
+// paginação. O alfabético usa o collation do banco, só com lower().
+var ordemAcessos = chaveOrdem("g.sg13desc_grupo", "a.sg15id_grupo") + ", " +
+	chaveOrdem("e.ca07desemp", "a.sg15codemp") + ", " +
+	chaveOrdem("f.ca22deslocal", "a.sg15filial") + ", " +
+	chaveOrdem("s.sg20descr_sol", "a.sg15id_sol") + ", " +
+	chaveOrdem("pf.sg14descr", "a.sg15perfil") + ", " +
+	chaveOrdem("ap.sg02despro", "rtrim(a.sg15aplic)") + ", " +
+	chaveOrdem(nomeUsuario, "a.sg15id_usu") + ", a.sg15id_reg"
+
 func (p *PG) ListarAcessos(ctx context.Context, f FiltroAcesso, limite int, deslocamento int64) ([]AcessoLinha, error) {
 	rows, err := p.pool.Query(ctx, `SELECT `+colunasAcesso+`,
     COALESCE(rtrim(g.sg13desc_grupo), ''), COALESCE(rtrim(e.ca07desemp), ''),
@@ -153,7 +172,7 @@ func (p *PG) ListarAcessos(ctx context.Context, f FiltroAcesso, limite int, desl
    AND ($5::integer IS NULL OR a.sg15filial = $5::integer)
    AND ($6::integer IS NULL OR a.sg15id_sol = $6::integer)
    AND ($7::bigint IS NULL OR a.sg15perfil = $7::bigint)
- ORDER BY a.sg15id_reg LIMIT $1 OFFSET $2`, limite, deslocamento, f.Grupo, f.Empresa, f.Filial, f.Solucao, f.Perfil)
+ ORDER BY `+ordemAcessos+` LIMIT $1 OFFSET $2`, limite, deslocamento, f.Grupo, f.Empresa, f.Filial, f.Solucao, f.Perfil)
 	if err != nil {
 		return nil, err
 	}
