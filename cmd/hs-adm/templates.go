@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"html/template"
 	"io/fs"
 	"path/filepath"
@@ -17,6 +18,12 @@ type templateData struct {
 	CSRFToken       string
 	Data            any
 	Menu            []perfilMenuView
+}
+
+type permissaoView struct {
+	Nome    string
+	Rotulo  string
+	Marcado bool
 }
 
 const shellTemplateFile = "html/base.html"
@@ -56,6 +63,12 @@ func newTemplateCache() (map[string]*template.Template, error) {
 }
 
 var functions = template.FuncMap{
+	"rotulo": func(codigo any, descricao string) string {
+		return rotuloCodigo(fmt.Sprint(codigo), descricao)
+	},
+	"permissao": func(nome, rotulo string, marcado bool) permissaoView {
+		return permissaoView{nome, rotulo, marcado}
+	},
 	"userInitial": func(s string) string {
 		if s == "" {
 			return "?"

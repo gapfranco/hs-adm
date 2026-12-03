@@ -158,6 +158,9 @@
                focus:border-navy-500 focus:outline-none focus:ring-4 focus:ring-navy-500/15;
     }
     .form-control[readonly] { @apply bg-slate-100 text-slate-600 hover:border-slate-300 focus:border-slate-300 focus:ring-0; }
+    .form-control:disabled { @apply cursor-not-allowed bg-slate-100 text-slate-400 hover:border-slate-300; }
+    .form-check { @apply inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800; }
+    .form-check input { @apply size-4 accent-navy-600; }
     .form-label { @apply mb-1.5 block text-[0.8125rem] font-semibold text-slate-700; }
     .cadastro-secao {
         @apply mb-4 flex w-full items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-navy-600;

@@ -1,0 +1,70 @@
+{{define "campo_acesso"}}
+<div>
+    <label for="{{.ID}}" class="form-label">{{.Rotulo}}</label>
+    <select id="{{.ID}}" class="form-control" name="{{.Nome}}" required{{if .Depende}} data-depende="{{.Depende}}"{{end}}>
+        <option value="">Selecione</option>
+        {{range .Opcoes}}<option value="{{.Valor}}"{{if .Pai}} data-pai="{{.Pai}}"{{end}}{{if .Marcada}} selected{{end}}>{{.Rotulo}}</option>{{end}}
+    </select>
+</div>
+{{end}}
+
+{{define "check_acesso"}}
+<label class="form-check">
+    <input type="checkbox" name="{{.Nome}}" value="1"{{if .Marcado}} checked{{end}}>
+    <span>{{.Rotulo}}</span>
+</label>
+{{end}}
+
+{{define "main"}}
+{{$v := .Data}}
+<div class="page-list-wide space-y-6">
+    <header>
+        <p class="page-eyebrow">Acessos</p>
+        <h1 class="page-header-title">{{if $v.Acesso.ID}}Alterar acesso{{else}}Novo acesso{{end}}</h1>
+        <p class="page-header-desc">Cada lista depende da anterior: escolha na ordem em que aparecem.</p>
+    </header>
+
+    <form method="post" class="form-card space-y-6" data-cascata>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+        <fieldset>
+            <legend class="cadastro-secao">Grupo, empresa e filial</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {{template "campo_acesso" $v.Grupo}}
+                {{template "campo_acesso" $v.Empresa}}
+                {{template "campo_acesso" $v.Filial}}
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">Solução, perfil e aplicação</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {{template "campo_acesso" $v.Solucao}}
+                {{template "campo_acesso" $v.Perfil}}
+                {{template "campo_acesso" $v.Aplic}}
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">Usuário e permissões</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {{template "campo_acesso" $v.Usuario}}
+            </div>
+            <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1">
+                {{template "check_acesso" (permissao "super" "Super usuário" $v.Acesso.Super)}}
+                {{template "check_acesso" (permissao "inclusao" "Inclusão" $v.Acesso.Inclusao)}}
+                {{template "check_acesso" (permissao "alteracao" "Alteração" $v.Acesso.Alteracao)}}
+                {{template "check_acesso" (permissao "consulta" "Consulta" $v.Acesso.Consulta)}}
+                {{template "check_acesso" (permissao "exclusao" "Exclusão" $v.Acesso.Exclusao)}}
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-primary">Salvar</button>
+            <a class="btn-secondary" href="{{$v.Voltar}}">Voltar</a>
+        </div>
+    </form>
+</div>
+{{end}}
+
+{{define "scripts"}}<script src="/static/js/acessos.js?v=1"></script>{{end}}

@@ -52,6 +52,13 @@ func (app *application) routes() http.Handler {
 	protected.HandleFunc("POST /solucoes/{solucao}/perfis/{perfil}/aplicacoes/{aplicacao}/alterar", app.formAplicacao)
 	protected.HandleFunc("GET /solucoes/{solucao}/perfis/{perfil}/aplicacoes/{aplicacao}/excluir", app.excluirAplicacao)
 	protected.HandleFunc("POST /solucoes/{solucao}/perfis/{perfil}/aplicacoes/{aplicacao}/excluir", app.excluirAplicacao)
+	protected.HandleFunc("GET /acessos", app.listarAcessos)
+	protected.HandleFunc("GET /acessos/novo", app.formAcesso)
+	protected.HandleFunc("POST /acessos/novo", app.formAcesso)
+	protected.HandleFunc("GET /acessos/{acesso}/alterar", app.formAcesso)
+	protected.HandleFunc("POST /acessos/{acesso}/alterar", app.formAcesso)
+	protected.HandleFunc("GET /acessos/{acesso}/excluir", app.excluirAcesso)
+	protected.HandleFunc("POST /acessos/{acesso}/excluir", app.excluirAcesso)
 
 	mux.Handle("/", app.chain(protected, append(dynamic, app.requireAuthentication)...))
 

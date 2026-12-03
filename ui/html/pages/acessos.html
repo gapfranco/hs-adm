@@ -1,0 +1,56 @@
+{{define "main"}}
+<div class="page-list-wide max-w-7xl space-y-6">
+    <header class="page-header">
+        <div>
+            <p class="page-eyebrow">Cadastros</p>
+            <h1 class="page-header-title">Acessos</h1>
+            <p class="page-header-desc">Acessos dos usuários às aplicações de cada solução, por grupo, empresa e filial.</p>
+        </div>
+        <a class="btn-primary" href="/acessos/novo">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+            Novo registro
+        </a>
+    </header>
+
+    <div class="panel">
+        <div class="overflow-x-auto">
+            <table class="cadastro-grid" aria-label="Acessos cadastrados">
+                <thead>
+                    <tr>
+                        <th scope="col">Grupo</th>
+                        <th scope="col">Empresa</th>
+                        <th scope="col">Filial</th>
+                        <th scope="col">Solução</th>
+                        <th scope="col">Perfil</th>
+                        <th scope="col">Aplicação</th>
+                        <th scope="col">Usuário</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Data.Acessos}}
+                    <tr>
+                        <th scope="row" data-label="Grupo">{{rotulo .Grupo .GrupoDesc}}</th>
+                        <td data-label="Empresa">{{rotulo .Empresa .EmpresaDesc}}</td>
+                        <td data-label="Filial">{{rotulo .Filial .FilialDesc}}</td>
+                        <td data-label="Solução">{{rotulo .Solucao .SolucaoDesc}}</td>
+                        <td data-label="Perfil">{{rotulo .Perfil .PerfilDesc}}</td>
+                        <td data-label="Aplicação">{{rotulo .Aplicacao .AplicacaoDesc}}</td>
+                        <td data-label="Usuário">{{rotulo .Usuario .UsuarioDesc}}</td>
+                        <td>
+                            <div class="cadastro-acoes flex-nowrap">
+                                <a class="cadastro-acao" href="/acessos/{{.ID}}/alterar" aria-label="Alterar acesso de {{rotulo .Usuario .UsuarioDesc}} à aplicação {{.Aplicacao}}">Alterar</a>
+                                <a class="cadastro-acao text-red-700" href="/acessos/{{.ID}}/excluir" aria-label="Excluir acesso de {{rotulo .Usuario .UsuarioDesc}} à aplicação {{.Aplicacao}}">Excluir</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="8" class="cadastro-vazio">{{if .Data.Paginacao.Anterior}}Nenhum acesso nesta página.{{else}}Nenhum acesso cadastrado.{{end}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{template "paginacao_cadastro" .Data.Paginacao}}
+    </div>
+</div>
+{{end}}
