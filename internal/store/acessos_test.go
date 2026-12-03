@@ -61,7 +61,7 @@ func TestManutencaoDeAcessos(t *testing.T) {
 		t.Fatalf("busca = %+v, %v; esperado %+v", lido, err, a)
 	}
 
-	lista, err := pg.ListarAcessos(ctx, 10, 0)
+	lista, err := pg.ListarAcessos(ctx, FiltroAcesso{}, 10, 0)
 	if err != nil || len(lista) != 1 {
 		t.Fatalf("lista = %+v, %v", lista, err)
 	}
@@ -158,7 +158,7 @@ func TestListarAcessosPagina(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	lista, err := pg.ListarAcessos(ctx, 3, 3)
+	lista, err := pg.ListarAcessos(ctx, FiltroAcesso{}, 3, 3)
 	if err != nil || len(lista) != 1 {
 		t.Fatalf("segunda página = %+v, %v", lista, err)
 	}
@@ -203,8 +203,92 @@ func TestAplicacaoSemCodigoUsaOIDComoChave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lista, err := pg.ListarAcessos(ctx, 10, 0)
+	lista, err := pg.ListarAcessos(ctx, FiltroAcesso{}, 10, 0)
 	if err != nil || len(lista) != 1 || lista[0].Aplicacao != "33" || lista[0].AplicacaoDesc != "Sem código" {
 		t.Fatalf("grid com aplicação sem código = %+v, %v", lista, err)
+	}
+}
+
+func TestListarAcessosComFiltros(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	base := semearAcessos(t, pg)
+
+	ids := map[string]int64{}
+	for nome, a := range map[string]Acesso{
+		"A": base,
+		"B": {Grupo: 2, Empresa: 10, Filial: 0, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+		"C": {Grupo: 2, Empresa: 20, Filial: 1, Solucao: 2, Perfil: 2, Aplicacao: "EST001", Usuario: 101},
+		"D": {Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+	} {
+		id, err := pg.IncluirAcesso(ctx, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[nome] = id
+	}
+	n := func(v int32) *int32 { return &v }
+	nomes := func(lista []AcessoLinha) string {
+		var out string
+		for _, l := range lista {
+			for nome, id := range ids {
+				if l.ID == id {
+					out += nome
+				}
+			}
+		}
+		return out
+	}
+	ordenado := func(s string) string {
+		b := []byte(s)
+		for i := range b {
+			for j := i + 1; j < len(b); j++ {
+				if b[j] < b[i] {
+					b[i], b[j] = b[j], b[i]
+				}
+			}
+		}
+		return string(b)
+	}
+
+	casos := []struct {
+		nome     string
+		filtro   FiltroAcesso
+		esperado string
+	}{
+		{"sem filtro", FiltroAcesso{}, "ABCD"},
+		{"grupo", FiltroAcesso{Grupo: n(2)}, "BCD"},
+		{"empresa", FiltroAcesso{Empresa: n(10)}, "AB"},
+		{"filial", FiltroAcesso{Filial: n(1)}, "CD"},
+		{"filial zero", FiltroAcesso{Filial: n(0)}, "AB"},
+		{"solução", FiltroAcesso{Solucao: n(2)}, "C"},
+		{"perfil", FiltroAcesso{Perfil: n(1)}, "ABD"},
+		{"grupo e empresa", FiltroAcesso{Grupo: n(2), Empresa: n(10)}, "B"},
+		{"grupo, empresa e filial", FiltroAcesso{Grupo: n(2), Empresa: n(20), Filial: n(1)}, "CD"},
+		{"grupo e solução", FiltroAcesso{Grupo: n(2), Solucao: n(1)}, "BD"},
+		{"solução e perfil", FiltroAcesso{Solucao: n(1), Perfil: n(1)}, "ABD"},
+		{"todos os cinco", FiltroAcesso{Grupo: n(2), Empresa: n(20), Filial: n(1), Solucao: n(2), Perfil: n(2)}, "C"},
+		{"sem resultado", FiltroAcesso{Grupo: n(1), Solucao: n(2)}, ""},
+		{"código inexistente", FiltroAcesso{Grupo: n(99)}, ""},
+	}
+	for _, c := range casos {
+		lista, err := pg.ListarAcessos(ctx, c.filtro, 10, 0)
+		if err != nil || ordenado(nomes(lista)) != c.esperado {
+			t.Errorf("%s: registros = %q, %v; esperado %q", c.nome, ordenado(nomes(lista)), err, c.esperado)
+		}
+	}
+
+	filtro := FiltroAcesso{Grupo: n(2)}
+	primeira, err := pg.ListarAcessos(ctx, filtro, 2, 0)
+	if err != nil || len(primeira) != 2 {
+		t.Fatalf("primeira página filtrada = %+v, %v", primeira, err)
+	}
+	segunda, err := pg.ListarAcessos(ctx, filtro, 2, 2)
+	if err != nil || len(segunda) != 1 || segunda[0].Grupo != 2 {
+		t.Fatalf("segunda página filtrada = %+v, %v", segunda, err)
+	}
+	if primeira[1].ID >= segunda[0].ID {
+		t.Errorf("a paginação com filtro deve manter a ordem por id: %d, %d", primeira[1].ID, segunda[0].ID)
 	}
 }

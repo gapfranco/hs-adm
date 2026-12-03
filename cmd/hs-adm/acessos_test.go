@@ -21,14 +21,24 @@ type fakeAcessos struct {
 	duplica bool
 	salvos  []store.Acesso
 	apagado int64
+	filtros []store.FiltroAcesso
 }
 
-func (f *fakeAcessos) ListarAcessos(_ context.Context, limite int, desloc int64) ([]store.AcessoLinha, error) {
-	fim := min(int(desloc)+limite, len(f.linhas))
+func (f *fakeAcessos) ListarAcessos(_ context.Context, filtro store.FiltroAcesso, limite int, desloc int64) ([]store.AcessoLinha, error) {
+	f.filtros = append(f.filtros, filtro)
+	casa := func(valor int32, alvo *int32) bool { return alvo == nil || *alvo == valor }
+	var linhas []store.AcessoLinha
+	for _, l := range f.linhas {
+		if casa(l.Grupo, filtro.Grupo) && casa(l.Empresa, filtro.Empresa) && casa(l.Filial, filtro.Filial) &&
+			casa(l.Solucao, filtro.Solucao) && casa(l.Perfil, filtro.Perfil) {
+			linhas = append(linhas, l)
+		}
+	}
+	fim := min(int(desloc)+limite, len(linhas))
 	if int(desloc) >= fim {
 		return nil, nil
 	}
-	return f.linhas[desloc:fim], nil
+	return linhas[desloc:fim], nil
 }
 
 func (f *fakeAcessos) BuscarAcesso(_ context.Context, id int64) (store.Acesso, error) {
@@ -146,8 +156,8 @@ func TestGridDeAcessosPagina15PorPagina(t *testing.T) {
 			t.Errorf("página 1 sem %q", trecho)
 		}
 	}
-	if strings.Contains(body, "Contas a pagar 16") || strings.Contains(body, "<select") {
-		t.Error("página 1 mostra o 16º registro ou tem filtros")
+	if strings.Contains(body, "Contas a pagar 16") {
+		t.Error("página 1 mostra o 16º registro")
 	}
 
 	body, _ = getAuthed(t, app, cookies, "/acessos?pagina=2")
@@ -294,5 +304,149 @@ func TestExcluirAcessoPedeConfirmacaoEUsaPost(t *testing.T) {
 	app.routes().ServeHTTP(rr, req)
 	if rr.Code == http.StatusSeeOther || f.apagado != 0 {
 		t.Fatalf("POST sem CSRF excluiu: %d", rr.Code)
+	}
+}
+
+func linhaAcesso(id int64, grupo, empresa, filial, solucao, perfil int32) store.AcessoLinha {
+	return store.AcessoLinha{
+		Acesso:        store.Acesso{ID: id, Grupo: grupo, Empresa: empresa, Filial: filial, Solucao: solucao, Perfil: perfil, Aplicacao: "FIN001", Usuario: 100},
+		AplicacaoDesc: fmt.Sprintf("Registro %d", id),
+	}
+}
+
+func fakeComFiltros() *fakeAcessos {
+	f := novoFakeAcessos(0)
+	f.opcoes.Solucoes = append(f.opcoes.Solucoes, store.OpcaoSolucao{ID: 2, Descricao: "Estoque"})
+	f.opcoes.Perfis = append(f.opcoes.Perfis, store.OpcaoPerfil{ID: 6, Solucao: 2, Descricao: "Depósito"})
+	f.opcoes.Filiais = append(f.opcoes.Filiais, store.OpcaoFilial{Grupo: 2, Empresa: 10, Codigo: 1, Descricao: "Filial 1"})
+	f.linhas = []store.AcessoLinha{
+		linhaAcesso(1, 1, 10, 0, 1, 5),
+		linhaAcesso(2, 2, 10, 0, 1, 5),
+		linhaAcesso(3, 2, 10, 0, 2, 6),
+		linhaAcesso(4, 2, 10, 1, 2, 6),
+	}
+	return f
+}
+
+func registrosNoGrid(body string) []string {
+	var ids []string
+	for i := 1; i <= 9; i++ {
+		if strings.Contains(body, fmt.Sprintf("Registro %d<", i)) {
+			ids = append(ids, fmt.Sprint(i))
+		}
+	}
+	return ids
+}
+
+func TestGridDeAcessosTemLinhaDeFiltrosAcimaDoCabecalho(t *testing.T) {
+	app, cookies := acessosApp(t, fakeComFiltros())
+	body, _ := getAuthed(t, app, cookies, "/acessos")
+
+	formulario, cabecalho := strings.Index(body, `<form method="get" action="/acessos"`), strings.Index(body, "<thead>")
+	if formulario < 0 || cabecalho < 0 || formulario > cabecalho {
+		t.Fatalf("o formulário de filtros deve vir antes do cabeçalho do grid (%d, %d)", formulario, cabecalho)
+	}
+	for _, trecho := range []string{
+		`data-cascata`, `id="filtro-grupo"`, `name="grupo"`, `id="filtro-empresa"`, `name="empresa" data-depende="filtro-grupo"`,
+		`id="filtro-filial"`, `name="filial" data-depende="filtro-grupo filtro-empresa"`, `id="filtro-solucao"`, `name="solucao"`,
+		`id="filtro-perfil"`, `name="perfil" data-depende="filtro-solucao"`, `<option value="">Todos</option>`,
+		`<option value="2">2 · Grupo Dois</option>`, `<option value="2">2 · Estoque</option>`, `<option value="6" data-pai="2">6 · Depósito</option>`,
+		`<option value="10" data-pai="2">10 · Outra</option>`, `<option value="0" data-pai="2:10">0 · Matriz 2</option>`,
+		`>Filtrar</button>`, `href="/acessos">Limpar</a>`, `/static/js/acessos.js`,
+	} {
+		if !strings.Contains(body, trecho) {
+			t.Errorf("filtros sem %q", trecho)
+		}
+	}
+	if strings.Contains(body, "csrf_token") && strings.Contains(body[formulario:cabecalho], "csrf_token") {
+		t.Error("o filtro é GET e não leva token CSRF")
+	}
+	if strings.Contains(body[formulario:cabecalho], " selected") {
+		t.Error("sem filtro nenhuma opção vem selecionada")
+	}
+	if ids := registrosNoGrid(body); len(ids) != 4 {
+		t.Errorf("sem filtro o grid mostra todos: %v", ids)
+	}
+}
+
+func TestFiltroDeAcessosIsoladoECombinado(t *testing.T) {
+	casos := []struct {
+		query    string
+		esperado []string
+		marcadas []string
+	}{
+		{"grupo=2", []string{"2", "3", "4"}, []string{`<option value="2" selected>`}},
+		{"solucao=2", []string{"3", "4"}, []string{`<option value="2" selected>2 · Estoque`}},
+		{"grupo=2&empresa=10&filial=1", []string{"4"}, []string{`<option value="10" data-pai="2" selected>`, `<option value="1" data-pai="2:10" selected>`}},
+		{"grupo=2&solucao=2&perfil=6", []string{"3", "4"}, []string{`<option value="6" data-pai="2" selected>`}},
+		{"grupo=1&solucao=2", nil, nil},
+	}
+	for _, c := range casos {
+		t.Run(c.query, func(t *testing.T) {
+			f := fakeComFiltros()
+			app, cookies := acessosApp(t, f)
+			body, _ := getAuthed(t, app, cookies, "/acessos?"+c.query)
+			if ids := registrosNoGrid(body); strings.Join(ids, ",") != strings.Join(c.esperado, ",") {
+				t.Errorf("registros = %v, esperado %v", ids, c.esperado)
+			}
+			for _, m := range c.marcadas {
+				if !strings.Contains(body, m) {
+					t.Errorf("seleção sem %q", m)
+				}
+			}
+			if c.esperado == nil && !strings.Contains(body, "Nenhum acesso encontrado para o filtro.") {
+				t.Error("filtro sem resultado deve avisar")
+			}
+		})
+	}
+}
+
+func TestFiltroDeAcessosIgnoraValoresInvalidos(t *testing.T) {
+	for _, query := range []string{
+		"grupo=abc&empresa=-1&filial=&solucao=%20&perfil=9999999999999",
+		"empresa=10&filial=0&perfil=6",
+		"grupo=-3&solucao=x",
+	} {
+		t.Run(query, func(t *testing.T) {
+			f := fakeComFiltros()
+			app, cookies := acessosApp(t, f)
+			body, _ := getAuthed(t, app, cookies, "/acessos?"+query)
+			if len(registrosNoGrid(body)) != 4 || strings.Contains(body, "Nenhum acesso encontrado") {
+				t.Errorf("valores inválidos devem ser ignorados: %v", registrosNoGrid(body))
+			}
+			if got := f.filtros[len(f.filtros)-1]; got != (store.FiltroAcesso{}) {
+				t.Errorf("filtro enviado ao store = %+v, esperado vazio", got)
+			}
+			if strings.Contains(body, " selected") {
+				t.Error("nada deve vir selecionado")
+			}
+		})
+	}
+}
+
+func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
+	f := novoFakeAcessos(0)
+	for i := int64(1); i <= 40; i++ {
+		f.linhas = append(f.linhas, linhaAcesso(i, int32(1+i%2), 10, 0, 1, 5))
+	}
+	app, cookies := acessosApp(t, f)
+
+	body, _ := getAuthed(t, app, cookies, "/acessos?grupo=1&empresa=10&perfil=5&solucao=1&pagina=1")
+	if !strings.Contains(body, `href="?empresa=10&amp;grupo=1&amp;perfil=5&amp;solucao=1&amp;pagina=2"`) {
+		t.Errorf("link da próxima página sem os filtros")
+	}
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 15*2 || strings.Contains(body, `>Anterior<`) {
+		t.Errorf("página 1 filtrada: links de ação = %d", n)
+	}
+
+	body, _ = getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=2&lixo=1")
+	if !strings.Contains(body, `href="?grupo=1&amp;pagina=1"`) || strings.Contains(body, "lixo") {
+		t.Error("link da página anterior deve manter o filtro e descartar parâmetros desconhecidos")
+	}
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 5*2 {
+		t.Errorf("página 2 do grupo 1 (20 registros) deveria ter 5 linhas, links = %d", n)
+	}
+	if !strings.Contains(body, `<option value="1" selected>`) {
+		t.Error("o filtro continua selecionado na página 2")
 	}
 }

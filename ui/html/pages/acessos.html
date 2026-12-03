@@ -1,3 +1,13 @@
+{{define "campo_filtro"}}
+<div class="min-w-0">
+    <label for="{{.ID}}" class="form-label">{{.Rotulo}}</label>
+    <select id="{{.ID}}" class="form-control" name="{{.Nome}}"{{if .Depende}} data-depende="{{.Depende}}"{{end}}>
+        <option value="">Todos</option>
+        {{range .Opcoes}}<option value="{{.Valor}}"{{if .Pai}} data-pai="{{.Pai}}"{{end}}{{if .Marcada}} selected{{end}}>{{.Rotulo}}</option>{{end}}
+    </select>
+</div>
+{{end}}
+
 {{define "main"}}
 <div class="page-list-wide max-w-none space-y-6">
     <header class="page-header">
@@ -13,6 +23,21 @@
     </header>
 
     <div class="panel">
+        {{with .Data.Filtro}}
+        <form method="get" action="/acessos" class="border-b border-slate-200 bg-slate-50/60 px-5 py-4" aria-label="Filtrar acessos" data-cascata>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] xl:items-end">
+                {{template "campo_filtro" .Grupo}}
+                {{template "campo_filtro" .Empresa}}
+                {{template "campo_filtro" .Filial}}
+                {{template "campo_filtro" .Solucao}}
+                {{template "campo_filtro" .Perfil}}
+                <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
+                    <button type="submit" class="btn-primary">Filtrar</button>
+                    <a class="btn-secondary" href="/acessos">Limpar</a>
+                </div>
+            </div>
+        </form>
+        {{end}}
         <div class="overflow-x-auto">
             <table class="cadastro-grid cadastro-grid-larga" aria-label="Acessos cadastrados">
                 <thead>
@@ -45,7 +70,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="8" class="cadastro-vazio">{{if .Data.Paginacao.Anterior}}Nenhum acesso nesta página.{{else}}Nenhum acesso cadastrado.{{end}}</td></tr>
+                    <tr><td colspan="8" class="cadastro-vazio">{{if .Data.Paginacao.Anterior}}Nenhum acesso nesta página.{{else if .Data.Filtro.Ativo}}Nenhum acesso encontrado para o filtro.{{else}}Nenhum acesso cadastrado.{{end}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -54,3 +79,5 @@
     </div>
 </div>
 {{end}}
+
+{{define "scripts"}}<script src="/static/js/acessos.js?v=1"></script>{{end}}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -14,7 +15,7 @@ import (
 )
 
 type repositorioAcessos interface {
-	ListarAcessos(context.Context, int, int64) ([]store.AcessoLinha, error)
+	ListarAcessos(context.Context, store.FiltroAcesso, int, int64) ([]store.AcessoLinha, error)
 	BuscarAcesso(context.Context, int64) (store.Acesso, error)
 	OpcoesAcesso(context.Context) (store.OpcoesAcesso, error)
 	ValidarAcesso(context.Context, store.Acesso) (store.ReferenciasAcesso, error)
@@ -53,20 +54,106 @@ type acessoFormView struct {
 	Voltar  string
 }
 
+// filtroAcessosView são os cinco listboxes da linha de filtros do grid.
+type filtroAcessosView struct {
+	Grupo   campoAcesso
+	Empresa campoAcesso
+	Filial  campoAcesso
+	Solucao campoAcesso
+	Perfil  campoAcesso
+	Ativo   bool
+}
+
 func (app *application) listarAcessos(w http.ResponseWriter, r *http.Request) {
+	filtro, escolha, consulta := filtroDaQuery(r)
+	opcoes, err := app.acessos.OpcoesAcesso(r.Context())
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
 	pagina := paginaCadastro(r, "pagina")
-	acessos, err := app.acessos.ListarAcessos(r.Context(), registrosPorPagina+1, (pagina-1)*registrosPorPagina)
+	acessos, err := app.acessos.ListarAcessos(r.Context(), filtro, registrosPorPagina+1, (pagina-1)*registrosPorPagina)
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
 	acessos, paginacao := paginarCadastro(acessos, pagina, registrosPorPagina, "pagina", "")
+	if len(consulta) > 0 {
+		paginacao.Anterior = juntarFiltroNaPaginacao(paginacao.Anterior, consulta)
+		paginacao.Proxima = juntarFiltroNaPaginacao(paginacao.Proxima, consulta)
+	}
 	data := app.newTemplateData(r)
 	data.Data = struct {
 		Acessos   []store.AcessoLinha
 		Paginacao paginacaoCadastro
-	}{acessos, paginacao}
+		Filtro    filtroAcessosView
+	}{acessos, paginacao, montarFiltroAcessos(escolha, opcoes, len(consulta) > 0)}
 	app.render(w, r, http.StatusOK, "acessos.html", data)
+}
+
+// filtroDaQuery lê grupo, empresa, filial, solucao e perfil da query string.
+// Valor ausente, não numérico ou negativo é ignorado, e um nível sem o nível
+// de que depende (empresa sem grupo, filial sem grupo e empresa, perfil sem
+// solução) também: a seleção mostrada na tela é sempre a que filtra. Devolve
+// o filtro normalizado como query, para os links da paginação.
+func filtroDaQuery(r *http.Request) (store.FiltroAcesso, escolhaAcesso, url.Values) {
+	consulta := url.Values{}
+	leitura := func(nome string) *int32 {
+		v, err := strconv.ParseInt(strings.TrimSpace(r.URL.Query().Get(nome)), 10, 32)
+		if err != nil || v < 0 {
+			return nil
+		}
+		n := int32(v)
+		consulta.Set(nome, strconv.FormatInt(v, 10))
+		return &n
+	}
+	var f store.FiltroAcesso
+	f.Grupo = leitura("grupo")
+	if f.Grupo != nil {
+		f.Empresa = leitura("empresa")
+	}
+	if f.Empresa != nil {
+		f.Filial = leitura("filial")
+	}
+	f.Solucao = leitura("solucao")
+	if f.Solucao != nil {
+		f.Perfil = leitura("perfil")
+	}
+	e := escolhaAcesso{Grupo: consulta.Get("grupo"), Empresa: consulta.Get("empresa"), Filial: consulta.Get("filial"),
+		Solucao: consulta.Get("solucao"), Perfil: consulta.Get("perfil")}
+	return f, e, consulta
+}
+
+// juntarFiltroNaPaginacao põe o filtro na frente de um link "?pagina=N".
+func juntarFiltroNaPaginacao(link string, consulta url.Values) string {
+	if link == "" {
+		return ""
+	}
+	return "?" + consulta.Encode() + "&" + strings.TrimPrefix(link, "?")
+}
+
+// montarFiltroAcessos reaproveita as opções do formulário com ids próprios e
+// sem os níveis que o filtro não usa.
+func montarFiltroAcessos(e escolhaAcesso, o store.OpcoesAcesso, ativo bool) filtroAcessosView {
+	f := montarFormAcesso(store.Acesso{}, e, o)
+	campo := func(c campoAcesso, rotulo string, depende ...string) campoAcesso {
+		c.ID, c.Rotulo, c.Depende = "filtro-"+c.Nome, rotulo, ""
+		for _, d := range depende {
+			if c.Depende != "" {
+				c.Depende += " "
+			}
+			c.Depende += "filtro-" + d
+		}
+		return c
+	}
+	return filtroAcessosView{
+		Grupo:   campo(f.Grupo, "Grupo"),
+		Empresa: campo(f.Empresa, "Empresa", "grupo"),
+		Filial:  campo(f.Filial, "Filial", "grupo", "empresa"),
+		Solucao: campo(f.Solucao, "Solução"),
+		Perfil:  campo(f.Perfil, "Perfil", "solucao"),
+		Ativo:   ativo,
+	}
 }
 
 func (app *application) formAcesso(w http.ResponseWriter, r *http.Request) {

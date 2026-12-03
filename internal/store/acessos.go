@@ -124,7 +124,16 @@ func bit(v bool) int32 {
 	return 0
 }
 
-func (p *PG) ListarAcessos(ctx context.Context, limite int, deslocamento int64) ([]AcessoLinha, error) {
+// FiltroAcesso restringe o grid. Campo nil não filtra.
+type FiltroAcesso struct {
+	Grupo   *int32
+	Empresa *int32
+	Filial  *int32
+	Solucao *int32
+	Perfil  *int32
+}
+
+func (p *PG) ListarAcessos(ctx context.Context, f FiltroAcesso, limite int, deslocamento int64) ([]AcessoLinha, error) {
 	rows, err := p.pool.Query(ctx, `SELECT `+colunasAcesso+`,
     COALESCE(rtrim(g.sg13desc_grupo), ''), COALESCE(rtrim(e.ca07desemp), ''),
     COALESCE(rtrim(f.ca22deslocal), ''), COALESCE(rtrim(s.sg20descr_sol), ''),
@@ -139,7 +148,12 @@ func (p *PG) ListarAcessos(ctx context.Context, limite int, deslocamento int64) 
   LEFT JOIN tbsg02_aplicacao ap ON `+chaveAplicacao("ap")+` = rtrim(a.sg15aplic)
         AND ap.sg02id_perfil = a.sg15perfil
   LEFT JOIN tbsg01_usuario u ON u.sg01id_grupo = a.sg15id_grupo AND u.sg01id_usu = a.sg15id_usu
- ORDER BY a.sg15id_reg LIMIT $1 OFFSET $2`, limite, deslocamento)
+ WHERE ($3::integer IS NULL OR a.sg15id_grupo = $3::integer)
+   AND ($4::integer IS NULL OR a.sg15codemp = $4::integer)
+   AND ($5::integer IS NULL OR a.sg15filial = $5::integer)
+   AND ($6::integer IS NULL OR a.sg15id_sol = $6::integer)
+   AND ($7::bigint IS NULL OR a.sg15perfil = $7::bigint)
+ ORDER BY a.sg15id_reg LIMIT $1 OFFSET $2`, limite, deslocamento, f.Grupo, f.Empresa, f.Filial, f.Solucao, f.Perfil)
 	if err != nil {
 		return nil, err
 	}
