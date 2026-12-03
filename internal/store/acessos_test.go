@@ -19,8 +19,8 @@ func semearAcessos(t *testing.T, pg *PG) Acesso {
 			(1, 1, 10, 0, 'Matriz'), (2, 2, 20, 1, 'Filial 1')`,
 		`INSERT INTO tbsg20_solucao (sg20id_sol, sg20descr_sol) VALUES (1, 'Financeiro'), (2, 'Estoque')`,
 		`INSERT INTO tbsg14_perfil (sg14id_reg, sg14descr, sg14id_sol) VALUES (1, 'Contas', 1), (2, 'Depósito', 2)`,
-		`INSERT INTO tbsg02_aplicacao (sg02codpro, sg02despro, sg02id_perfil) VALUES
-			('FIN001', 'Contas a pagar', 1), ('EST001', 'Saldo', 2)`,
+		`INSERT INTO tbsg02_aplicacao (sg02id_reg, sg02codpro, sg02despro, sg02id_perfil) VALUES
+			(31, 'FIN001', 'Contas a pagar', 1), (32, 'EST001', 'Saldo', 2), (33, NULL, 'Sem código', 1), (34, '', 'Código vazio', 2)`,
 		`INSERT INTO tbsg01_usuario (sg01email, sg01id_grupo, sg01id_usu, sg01desusu_r) VALUES
 			('ana@example.com', 1, 100, 'ANA'), ('beto@example.com', 2, 100, ''), ('caio@example.com', 2, 101, 'CAIO')`,
 	} {
@@ -139,7 +139,7 @@ func TestOpcoesAcessoUsaDescricaoOuEmailDoUsuario(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(o.Grupos) != 2 || len(o.Empresas) != 3 || len(o.Filiais) != 2 || len(o.Solucoes) != 2 ||
-		len(o.Perfis) != 2 || len(o.Aplicacoes) != 2 || len(o.Usuarios) != 3 {
+		len(o.Perfis) != 2 || len(o.Aplicacoes) != 4 || len(o.Usuarios) != 3 {
 		t.Fatalf("opções = %+v", o)
 	}
 	if o.Usuarios[1] != (OpcaoUsuario{Grupo: 2, ID: 100, Descricao: "beto@example.com"}) {
@@ -161,5 +161,50 @@ func TestListarAcessosPagina(t *testing.T) {
 	lista, err := pg.ListarAcessos(ctx, 3, 3)
 	if err != nil || len(lista) != 1 {
 		t.Fatalf("segunda página = %+v, %v", lista, err)
+	}
+}
+
+func TestAplicacaoSemCodigoUsaOIDComoChave(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	a := semearAcessos(t, pg)
+
+	o, err := pg.OpcoesAcesso(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chaves := map[OpcaoAplicacao]bool{}
+	for _, ap := range o.Aplicacoes {
+		chaves[ap] = true
+	}
+	for _, esperada := range []OpcaoAplicacao{
+		{Codigo: "FIN001", Perfil: 1, Descricao: "Contas a pagar"},
+		{Codigo: "33", Perfil: 1, Descricao: "Sem código"},
+		{Codigo: "EST001", Perfil: 2, Descricao: "Saldo"},
+		{Codigo: "34", Perfil: 2, Descricao: "Código vazio"},
+	} {
+		if !chaves[esperada] {
+			t.Errorf("opções sem %+v: %+v", esperada, o.Aplicacoes)
+		}
+	}
+
+	a.Aplicacao = "33"
+	if ref, err := pg.ValidarAcesso(ctx, a); err != nil || !ref.Aplicacao {
+		t.Fatalf("aplicação sem código no perfil certo = %+v, %v", ref, err)
+	}
+	a.Perfil, a.Solucao = 2, 2
+	if ref, err := pg.ValidarAcesso(ctx, a); err != nil || ref.Aplicacao {
+		t.Fatalf("aplicação sem código em outro perfil deve ser recusada: %+v, %v", ref, err)
+	}
+
+	a.Perfil, a.Solucao = 1, 1
+	a.ID, err = pg.IncluirAcesso(ctx, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lista, err := pg.ListarAcessos(ctx, 10, 0)
+	if err != nil || len(lista) != 1 || lista[0].Aplicacao != "33" || lista[0].AplicacaoDesc != "Sem código" {
+		t.Fatalf("grid com aplicação sem código = %+v, %v", lista, err)
 	}
 }

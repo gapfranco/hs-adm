@@ -104,6 +104,12 @@ const colunasAcesso = `a.sg15id_reg, a.sg15id_grupo, a.sg15codemp, a.sg15filial,
     a.sg15perfil, rtrim(a.sg15aplic), a.sg15id_usu,
     a.sg15super = 1, a.sg15inclusao = 1, a.sg15alteracao = 1, a.sg15consulta = 1, a.sg15exclusao = 1`
 
+// chaveAplicacao é o que vai em sg15aplic. Aplicações criadas pelo hs-adm não
+// têm sg02codpro (fica NULL); nesse caso a chave é o próprio sg02id_reg.
+func chaveAplicacao(alias string) string {
+	return `COALESCE(NULLIF(btrim(` + alias + `.sg02codpro), ''), ` + alias + `.sg02id_reg::text)`
+}
+
 const nomeUsuario = `COALESCE(NULLIF(btrim(u.sg01desusu_r), ''), btrim(u.sg01email), '')`
 
 func (a *Acesso) destinos() []any {
@@ -130,7 +136,8 @@ func (p *PG) ListarAcessos(ctx context.Context, limite int, deslocamento int64) 
         AND f.ca22codemp = a.sg15codemp AND f.ca22local = a.sg15filial
   LEFT JOIN tbsg20_solucao s ON s.sg20id_sol = a.sg15id_sol
   LEFT JOIN tbsg14_perfil pf ON pf.sg14id_reg = a.sg15perfil
-  LEFT JOIN tbsg02_aplicacao ap ON ap.sg02codpro = a.sg15aplic AND ap.sg02id_perfil = a.sg15perfil
+  LEFT JOIN tbsg02_aplicacao ap ON `+chaveAplicacao("ap")+` = rtrim(a.sg15aplic)
+        AND ap.sg02id_perfil = a.sg15perfil
   LEFT JOIN tbsg01_usuario u ON u.sg01id_grupo = a.sg15id_grupo AND u.sg01id_usu = a.sg15id_usu
  ORDER BY a.sg15id_reg LIMIT $1 OFFSET $2`, limite, deslocamento)
 	if err != nil {
@@ -163,7 +170,7 @@ func (p *PG) ValidarAcesso(ctx context.Context, a Acesso) (ReferenciasAcesso, er
              WHERE ca22id_grupo = $1::integer AND ca22codemp = $2::integer AND ca22local = $3::integer),
     EXISTS (SELECT 1 FROM tbsg20_solucao WHERE sg20id_sol = $4::integer),
     EXISTS (SELECT 1 FROM tbsg14_perfil WHERE sg14id_reg = $5::bigint AND sg14id_sol = $4::integer),
-    EXISTS (SELECT 1 FROM tbsg02_aplicacao WHERE sg02codpro = $6::text AND sg02id_perfil = $5::bigint),
+    EXISTS (SELECT 1 FROM tbsg02_aplicacao ap WHERE `+chaveAplicacao("ap")+` = $6::text AND ap.sg02id_perfil = $5::bigint),
     EXISTS (SELECT 1 FROM tbsg01_usuario WHERE sg01id_grupo = $1::integer AND sg01id_usu = $7::integer)`,
 		a.Grupo, a.Empresa, a.Filial, a.Solucao, a.Perfil, a.Aplicacao, a.Usuario).
 		Scan(&r.Grupo, &r.Empresa, &r.Filial, &r.Solucao, &r.Perfil, &r.Aplicacao, &r.Usuario)
@@ -253,8 +260,8 @@ func (p *PG) OpcoesAcesso(ctx context.Context) (OpcoesAcesso, error) {
 				o.Perfis = append(o.Perfis, x)
 				return err
 			}},
-		{`SELECT rtrim(sg02codpro), sg02id_perfil, COALESCE(rtrim(sg02despro), '') FROM tbsg02_aplicacao
-           WHERE btrim(sg02codpro) <> '' AND sg02id_perfil IS NOT NULL ORDER BY 2, 1`,
+		{`SELECT ` + chaveAplicacao("ap") + `, ap.sg02id_perfil, COALESCE(rtrim(ap.sg02despro), '')
+           FROM tbsg02_aplicacao ap WHERE ap.sg02id_perfil IS NOT NULL ORDER BY 2, ap.sg02id_reg`,
 			func(r pgx.Rows) error {
 				var x OpcaoAplicacao
 				err := r.Scan(&x.Codigo, &x.Perfil, &x.Descricao)
