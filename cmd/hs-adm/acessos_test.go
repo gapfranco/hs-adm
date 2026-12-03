@@ -361,7 +361,7 @@ func TestGridDeAcessosTemLinhaDeFiltrosAcimaDoCabecalho(t *testing.T) {
 		`id="filtro-perfil"`, `name="perfil" data-depende="filtro-solucao"`, `<option value="">Todos</option>`,
 		`<option value="2">2 · Grupo Dois</option>`, `<option value="2">2 · Estoque</option>`, `<option value="6" data-pai="2">6 · Depósito</option>`,
 		`<option value="10" data-pai="2">10 · Outra</option>`, `<option value="0" data-pai="2:10">0 · Matriz 2</option>`,
-		`>Filtrar</button>`, `href="/acessos">Limpar</a>`, `/static/js/acessos.js`,
+		`>Filtrar</button>`, `href="/acessos?filtrar=1">Limpar</a>`, `<input type="hidden" name="filtrar" value="1">`, `/static/js/acessos.js`,
 	} {
 		if !strings.Contains(body, trecho) {
 			t.Errorf("filtros sem %q", trecho)
@@ -433,7 +433,7 @@ func TestFiltroDeAcessosIgnoraValoresInvalidos(t *testing.T) {
 	}
 }
 
-func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
+func TestFiltroDeAcessosVemDaSessaoNaPaginacao(t *testing.T) {
 	f := novoFakeAcessos(0)
 	for i := int64(1); i <= 40; i++ {
 		f.linhas = append(f.linhas, linhaAcesso(i, int32(1+i%2), 10, 0, 1, 5))
@@ -441,22 +441,21 @@ func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
 	app, cookies := acessosApp(t, f)
 
 	body, _ := getAuthed(t, app, cookies, "/acessos?grupo=1&empresa=10&perfil=5&solucao=1&pagina=1")
-	if !strings.Contains(body, `href="?empresa=10&amp;grupo=1&amp;perfil=5&amp;solucao=1&amp;pagina=2"`) {
-		t.Errorf("link da próxima página sem os filtros")
+	if !strings.Contains(body, `href="?pagina=2"`) {
+		t.Errorf("link da próxima página sem a página")
 	}
 	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 || !strings.Contains(body, `aria-disabled="true">Anterior<`) {
 		t.Errorf("página 1 filtrada: links de ação = %d", n)
 	}
 
-	body, _ = getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=2&lixo=1")
-	if !strings.Contains(body, `href="?grupo=1&amp;pagina=1"`) || !strings.Contains(body, `href="?grupo=1&amp;pagina=3"`) ||
-		strings.Contains(body, "lixo") {
-		t.Error("links da página 2 devem manter o filtro e descartar parâmetros desconhecidos")
+	body, _ = getAuthed(t, app, cookies, "/acessos?pagina=2")
+	if !strings.Contains(body, `href="?pagina=1"`) || !strings.Contains(body, `href="?pagina=3"`) || strings.Contains(body, "lixo") {
+		t.Error("os links da paginação levam só a página e o filtro vem da sessão")
 	}
 	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 {
 		t.Errorf("página 2 do grupo 1 (20 registros) deveria ter 6 linhas, links = %d", n)
 	}
-	body, _ = getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=4")
+	body, _ = getAuthed(t, app, cookies, "/acessos?pagina=4")
 	if n := strings.Count(body, `href="/acessos/`) - 1; n != 2*2 || strings.Contains(body, `pagina=5`) ||
 		!strings.Contains(body, `aria-disabled="true">Próxima<`) {
 		t.Errorf("última página do grupo 1 deveria ter 2 linhas e nenhum link para a próxima, links = %d", n)
@@ -651,7 +650,7 @@ func TestPaginaForaDoIntervaloEmAcessosEhNormalizada(t *testing.T) {
 	}
 }
 
-func TestControleDePaginacaoDeAcessosMantemFiltroEContaSoOFiltrado(t *testing.T) {
+func TestControleDePaginacaoDeAcessosContaSoOFiltrado(t *testing.T) {
 	f := novoFakeAcessos(0)
 	for i := int64(1); i <= 60; i++ {
 		f.linhas = append(f.linhas, linhaAcesso(i, int32(1+i%3), 10, 0, 1, 5))
@@ -660,9 +659,9 @@ func TestControleDePaginacaoDeAcessosMantemFiltroEContaSoOFiltrado(t *testing.T)
 	body, _ := getAuthed(t, app, cookies, "/acessos?grupo=1&empresa=10&pagina=2")
 	for _, trecho := range []string{
 		`Página 2 de 4`, `20 registros`,
-		`href="?empresa=10&amp;grupo=1&amp;pagina=1" aria-label="Ir para a primeira página"`,
-		`href="?empresa=10&amp;grupo=1&amp;pagina=4" aria-label="Ir para a última página"`,
-		`href="?empresa=10&amp;grupo=1&amp;pagina=3" aria-label="Ir para a página 3"`,
+		`href="?pagina=1" aria-label="Ir para a primeira página"`,
+		`href="?pagina=4" aria-label="Ir para a última página"`,
+		`href="?pagina=3" aria-label="Ir para a página 3"`,
 	} {
 		if !strings.Contains(body, trecho) {
 			t.Errorf("filtro e contagem sem %q", trecho)
@@ -677,5 +676,130 @@ func TestControleDePaginacaoEhResponsivo(t *testing.T) {
 	// e os 2 saltos ficam escondidos abaixo de sm.
 	if n := strings.Count(body, `<li class="hidden sm:block">`); n != 9 || strings.Count(body, `<li class="hidden px-1`) != 2 {
 		t.Errorf("itens ocultos no mobile = %d, esperado 9 mais 2 saltos", n)
+	}
+}
+
+func fakeParaSessao() *fakeAcessos {
+	f := novoFakeAcessos(0)
+	for i := int64(1); i <= 40; i++ {
+		f.linhas = append(f.linhas, linhaAcesso(i, int32(1+i%2), 10, 0, 1, 5))
+	}
+	return f
+}
+
+func filtroEnviadoAoStore(f *fakeAcessos) store.FiltroAcesso { return f.filtros[len(f.filtros)-1] }
+
+func TestFiltroDeAcessosPersisteNaSessaoEntrePaginasEVisitas(t *testing.T) {
+	f := fakeParaSessao()
+	app, cookies := acessosApp(t, f)
+
+	body, _ := getAuthed(t, app, cookies, "/acessos?filtrar=1&grupo=1&empresa=10&filial=&solucao=1&perfil=5")
+	if !strings.Contains(body, "20 registros") || !strings.Contains(body, `<option value="1" selected>`) {
+		t.Fatal("o envio do formulário filtra e preenche os selects")
+	}
+	for _, caminho := range []string{"/acessos", "/acessos?pagina=2", "/acessos?pagina=99", "/acessos?pagina=abc"} {
+		body, _ = getAuthed(t, app, cookies, caminho)
+		g := filtroEnviadoAoStore(f)
+		if g.Grupo == nil || *g.Grupo != 1 || g.Empresa == nil || *g.Empresa != 10 || g.Solucao == nil || g.Perfil == nil || g.Filial != nil {
+			t.Errorf("%s: filtro enviado ao store = %+v", caminho, g)
+		}
+		if !strings.Contains(body, "20 registros") || !strings.Contains(body, `<option value="10" data-pai="1" selected>`) ||
+			!strings.Contains(body, `<option value="5" data-pai="1" selected>`) {
+			t.Errorf("%s: o filtro da sessão deve filtrar e preencher o formulário", caminho)
+		}
+	}
+	body, _ = getAuthed(t, app, cookies, "/acessos?pagina=99")
+	if !strings.Contains(body, "Página 4 de 4") {
+		t.Error("página fora do intervalo é normalizada depois de aplicar o filtro da sessão")
+	}
+	body, _ = getAuthed(t, app, cookies, "/acessos/novo")
+	if strings.Contains(body, "20 registros") {
+		t.Error("o formulário de inclusão não usa o filtro")
+	}
+	if body, _ = getAuthed(t, app, cookies, "/acessos"); !strings.Contains(body, "20 registros") {
+		t.Error("o filtro continua na sessão depois de visitar outras telas")
+	}
+}
+
+func TestFiltroDeAcessosNaSessaoEhSubstituidoEPorUsuario(t *testing.T) {
+	f := fakeParaSessao()
+	app, cookies := acessosApp(t, f)
+	getAuthed(t, app, cookies, "/acessos?filtrar=1&grupo=1")
+
+	body, _ := getAuthed(t, app, cookies, "/acessos?filtrar=1&grupo=2")
+	if g := filtroEnviadoAoStore(f); g.Grupo == nil || *g.Grupo != 2 || !strings.Contains(body, "20 registros") {
+		t.Errorf("um novo envio substitui o filtro: %+v", g)
+	}
+	getAuthed(t, app, cookies, "/acessos")
+	if g := filtroEnviadoAoStore(f); g.Grupo == nil || *g.Grupo != 2 {
+		t.Errorf("o filtro novo é o que fica: %+v", g)
+	}
+	getAuthed(t, app, cookies, "/acessos?filtrar=1&solucao=1&perfil=5")
+	if g := filtroEnviadoAoStore(f); g.Grupo != nil || g.Solucao == nil {
+		t.Errorf("o novo filtro não herda campos do anterior: %+v", g)
+	}
+	getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=2")
+	if g := filtroEnviadoAoStore(f); g.Grupo == nil || *g.Grupo != 1 || g.Solucao != nil {
+		t.Errorf("parâmetros de filtro na query (links antigos) também substituem: %+v", g)
+	}
+
+	outra := sessaoAuth(t, app, 8)
+	if body, _ = getAuthed(t, app, outra, "/acessos"); !strings.Contains(body, "40 registros") {
+		t.Error("o filtro é de cada sessão: outro usuário vê tudo")
+	}
+}
+
+func TestFiltroDeAcessosEhLimpoPeloFormularioVazioEPeloBotao(t *testing.T) {
+	for nome, limpar := range map[string]string{
+		"formulário com tudo em Todos": "/acessos?filtrar=1&grupo=&empresa=&filial=&solucao=&perfil=",
+		"botão Limpar":                 "/acessos?filtrar=1",
+		"valores inválidos":            "/acessos?filtrar=1&grupo=abc&solucao=-1",
+	} {
+		t.Run(nome, func(t *testing.T) {
+			f := fakeParaSessao()
+			app, cookies := acessosApp(t, f)
+			getAuthed(t, app, cookies, "/acessos?filtrar=1&grupo=1")
+			body, _ := getAuthed(t, app, cookies, limpar)
+			if !strings.Contains(body, "40 registros") || strings.Contains(body, " selected") {
+				t.Error("o envio vazio mostra tudo e sem seleção")
+			}
+			body, _ = getAuthed(t, app, cookies, "/acessos?pagina=2")
+			if g := filtroEnviadoAoStore(f); g != (store.FiltroAcesso{}) || !strings.Contains(body, "40 registros") {
+				t.Errorf("o filtro foi apagado da sessão, mas o store recebeu %+v", g)
+			}
+		})
+	}
+}
+
+func TestFiltroDeAcessosSobreviveASalvarEExcluir(t *testing.T) {
+	f := fakeParaSessao()
+	app, cookies := acessosApp(t, f)
+	getAuthed(t, app, cookies, "/acessos?filtrar=1&grupo=1")
+
+	rr := postAcesso(t, app, cookies, "/acessos/novo", formularioValido())
+	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/acessos" {
+		t.Fatalf("salvar = %d %s", rr.Code, rr.Header().Get("Location"))
+	}
+	body, _ := getAuthed(t, app, cookies, "/acessos")
+	if g := filtroEnviadoAoStore(f); g.Grupo == nil || *g.Grupo != 1 || !strings.Contains(body, `<option value="1" selected>`) {
+		t.Errorf("depois de salvar o filtro continua: %+v", g)
+	}
+	rr = postAcesso(t, app, cookies, "/acessos/1/excluir", url.Values{})
+	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/acessos" {
+		t.Fatalf("excluir = %d %s", rr.Code, rr.Header().Get("Location"))
+	}
+	getAuthed(t, app, cookies, "/acessos")
+	if g := filtroEnviadoAoStore(f); g.Grupo == nil || *g.Grupo != 1 {
+		t.Errorf("depois de excluir o filtro continua: %+v", g)
+	}
+}
+
+func TestFiltroDeAcessosNaSessaoIgnoraNivelSemPai(t *testing.T) {
+	f := fakeParaSessao()
+	app, cookies := acessosApp(t, f)
+	getAuthed(t, app, cookies, "/acessos?filtrar=1&empresa=10&filial=0&perfil=5")
+	getAuthed(t, app, cookies, "/acessos")
+	if g := filtroEnviadoAoStore(f); g != (store.FiltroAcesso{}) {
+		t.Errorf("filho sem pai é ignorado também na sessão: %+v", g)
 	}
 }

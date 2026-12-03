@@ -50,6 +50,7 @@
     <div class="panel">
         {{with .Data.Filtro}}
         <form method="get" action="/acessos" class="border-b border-slate-200 bg-slate-50/60 px-5 py-4" aria-label="Filtrar acessos" data-cascata>
+            <input type="hidden" name="filtrar" value="1">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] xl:items-end">
                 {{template "campo_filtro" .Grupo}}
                 {{template "campo_filtro" .Empresa}}
@@ -58,7 +59,7 @@
                 {{template "campo_filtro" .Perfil}}
                 <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
                     <button type="submit" class="btn-primary">Filtrar</button>
-                    <a class="btn-secondary" href="/acessos">Limpar</a>
+                    <a class="btn-secondary" href="/acessos?filtrar=1">Limpar</a>
                 </div>
             </div>
         </form>

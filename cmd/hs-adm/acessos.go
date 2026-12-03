@@ -68,7 +68,7 @@ type filtroAcessosView struct {
 }
 
 func (app *application) listarAcessos(w http.ResponseWriter, r *http.Request) {
-	filtro, escolha, consulta := filtroDaQuery(r)
+	filtro, escolha, consulta := app.filtroDeAcessos(r)
 	opcoes, err := app.acessos.OpcoesAcesso(r.Context())
 	if err != nil {
 		app.serverError(w, r, err)
@@ -79,7 +79,7 @@ func (app *application) listarAcessos(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, r, err)
 		return
 	}
-	paginacao := montarPaginacaoAcessos(paginaCadastro(r, "pagina"), total, consulta)
+	paginacao := montarPaginacaoAcessos(paginaCadastro(r, "pagina"), total, nil)
 	acessos, err := app.acessos.ListarAcessos(r.Context(), filtro, acessosPorPagina, int64(paginacao.Pagina-1)*acessosPorPagina)
 	if err != nil {
 		app.serverError(w, r, err)
@@ -94,15 +94,44 @@ func (app *application) listarAcessos(w http.ResponseWriter, r *http.Request) {
 	app.render(w, r, http.StatusOK, "acessos.html", data)
 }
 
-// filtroDaQuery lê grupo, empresa, filial, solucao e perfil da query string.
-// Valor ausente, não numérico ou negativo é ignorado, e um nível sem o nível
-// de que depende (empresa sem grupo, filial sem grupo e empresa, perfil sem
-// solução) também: a seleção mostrada na tela é sempre a que filtra. Devolve
-// o filtro normalizado como query, para os links da paginação.
-func filtroDaQuery(r *http.Request) (store.FiltroAcesso, escolhaAcesso, url.Values) {
+const chaveSessaoFiltroAcessos = "acessos_filtro"
+
+var parametrosFiltroAcessos = []string{"grupo", "empresa", "filial", "solucao", "perfil"}
+
+// filtroDeAcessos decide de onde vem o filtro do grid. Uma query com o campo
+// "filtrar" (enviado pelo formulário, mesmo com tudo em "Todos", e pelo botão
+// Limpar) ou com algum dos cinco parâmetros substitui o filtro guardado na
+// sessão; qualquer outra (paginação, menu, retorno depois de salvar ou
+// excluir) usa o que a sessão guarda. O filtro vai para a sessão já
+// normalizado, e um filtro vazio apaga a chave.
+func (app *application) filtroDeAcessos(r *http.Request) (store.FiltroAcesso, escolhaAcesso, url.Values) {
+	query := r.URL.Query()
+	substitui := query.Has("filtrar")
+	for _, nome := range parametrosFiltroAcessos {
+		substitui = substitui || query.Has(nome)
+	}
+	if !substitui {
+		query, _ = url.ParseQuery(app.sessionManager.GetString(r.Context(), chaveSessaoFiltroAcessos))
+		return filtroDaQuery(query)
+	}
+	f, e, consulta := filtroDaQuery(query)
+	if len(consulta) == 0 {
+		app.sessionManager.Remove(r.Context(), chaveSessaoFiltroAcessos)
+	} else {
+		app.sessionManager.Put(r.Context(), chaveSessaoFiltroAcessos, consulta.Encode())
+	}
+	return f, e, consulta
+}
+
+// filtroDaQuery lê grupo, empresa, filial, solucao e perfil da query. Valor
+// ausente, não numérico ou negativo é ignorado, e um nível sem o nível de que
+// depende (empresa sem grupo, filial sem grupo e empresa, perfil sem solução)
+// também: a seleção mostrada na tela é sempre a que filtra. Devolve o filtro
+// normalizado como query, que é o que fica na sessão.
+func filtroDaQuery(query url.Values) (store.FiltroAcesso, escolhaAcesso, url.Values) {
 	consulta := url.Values{}
 	leitura := func(nome string) *int32 {
-		v, err := strconv.ParseInt(strings.TrimSpace(r.URL.Query().Get(nome)), 10, 32)
+		v, err := strconv.ParseInt(strings.TrimSpace(query.Get(nome)), 10, 32)
 		if err != nil || v < 0 {
 			return nil
 		}
