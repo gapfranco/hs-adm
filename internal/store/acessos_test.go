@@ -366,3 +366,55 @@ func TestListarAcessosOrdenaPorDescricaoDeCadaChave(t *testing.T) {
 		t.Errorf("ordem com descrição nula = %q, esperado BDFECA", got)
 	}
 }
+
+func TestListarAcessosPaginaDeSeisComFiltro(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	a := semearAcessos(t, pg)
+	for i := range 14 {
+		g := a
+		g.Grupo, g.Empresa, g.Usuario, g.Filial = 2, 20, 101, int32(i)
+		if _, err := pg.IncluirAcesso(ctx, g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := range 3 {
+		u := a
+		u.Filial = int32(i)
+		if _, err := pg.IncluirAcesso(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	grupo := int32(2)
+	filtro := FiltroAcesso{Grupo: &grupo}
+
+	// O handler pede 6+1 registros para saber se há próxima página.
+	var vistos []int64
+	for pagina, esperados := range []int{7, 7, 2} {
+		lista, err := pg.ListarAcessos(ctx, filtro, 7, int64(pagina*6))
+		if err != nil || len(lista) != esperados {
+			t.Fatalf("página %d filtrada = %d registros, %v; esperado %d", pagina+1, len(lista), err, esperados)
+		}
+		for _, l := range lista[:min(6, len(lista))] {
+			if l.Grupo != 2 {
+				t.Errorf("página %d trouxe o grupo %d", pagina+1, l.Grupo)
+			}
+			vistos = append(vistos, l.ID)
+		}
+	}
+	completa, err := pg.ListarAcessos(ctx, filtro, 50, 0)
+	if err != nil || len(completa) != 14 || len(vistos) != 14 {
+		t.Fatalf("lista completa = %d, páginas somam %d, %v", len(completa), len(vistos), err)
+	}
+	for i, l := range completa {
+		if vistos[i] != l.ID {
+			t.Fatalf("posição %d: páginas de 6 = %d, lista completa = %d; a página seguinte deve continuar a anterior", i, vistos[i], l.ID)
+		}
+	}
+
+	todos, err := pg.ListarAcessos(ctx, FiltroAcesso{}, 7, 12)
+	if err != nil || len(todos) != 5 {
+		t.Fatalf("sem filtro, página 3 de 6 (17 registros) = %d, %v; esperado 5", len(todos), err)
+	}
+}

@@ -140,12 +140,12 @@ func TestAcessosExigeLogin(t *testing.T) {
 	}
 }
 
-func TestGridDeAcessosPagina15PorPagina(t *testing.T) {
-	app, cookies := acessosApp(t, novoFakeAcessos(16))
+func TestGridDeAcessosPagina6PorPagina(t *testing.T) {
+	app, cookies := acessosApp(t, novoFakeAcessos(7))
 
 	body, _ := getAuthed(t, app, cookies, "/acessos")
-	if n := strings.Count(body, `href="/acessos/`) - 1; n != 15*2 {
-		t.Fatalf("links de ação na página 1 = %d, esperado 30", n)
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 {
+		t.Fatalf("links de ação na página 1 = %d, esperado 12", n)
 	}
 	for _, trecho := range []string{
 		`>Grupo</th>`, `>Empresa</th>`, `>Filial</th>`, `>Solução</th>`, `>Perfil</th>`, `>Aplicação</th>`, `>Usuário</th>`,
@@ -156,14 +156,14 @@ func TestGridDeAcessosPagina15PorPagina(t *testing.T) {
 			t.Errorf("página 1 sem %q", trecho)
 		}
 	}
-	if strings.Contains(body, "Contas a pagar 16") {
-		t.Error("página 1 mostra o 16º registro")
+	if !strings.Contains(body, "Contas a pagar 6<") || strings.Contains(body, "Contas a pagar 7") {
+		t.Error("página 1 deve terminar no 6º registro")
 	}
 
 	body, _ = getAuthed(t, app, cookies, "/acessos?pagina=2")
-	if !strings.Contains(body, "Contas a pagar 16") || strings.Contains(body, "Contas a pagar 15<") ||
+	if !strings.Contains(body, "Contas a pagar 7<") || strings.Contains(body, "Contas a pagar 6<") ||
 		!strings.Contains(body, `href="?pagina=1"`) || strings.Contains(body, `href="?pagina=3"`) {
-		t.Error("página 2 deveria ter só o 16º registro e link para a primeira")
+		t.Error("página 2 deveria ter só o 7º registro e link para a primeira")
 	}
 }
 
@@ -435,16 +435,21 @@ func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
 	if !strings.Contains(body, `href="?empresa=10&amp;grupo=1&amp;perfil=5&amp;solucao=1&amp;pagina=2"`) {
 		t.Errorf("link da próxima página sem os filtros")
 	}
-	if n := strings.Count(body, `href="/acessos/`) - 1; n != 15*2 || strings.Contains(body, `>Anterior<`) {
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 || strings.Contains(body, `>Anterior<`) {
 		t.Errorf("página 1 filtrada: links de ação = %d", n)
 	}
 
 	body, _ = getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=2&lixo=1")
-	if !strings.Contains(body, `href="?grupo=1&amp;pagina=1"`) || strings.Contains(body, "lixo") {
-		t.Error("link da página anterior deve manter o filtro e descartar parâmetros desconhecidos")
+	if !strings.Contains(body, `href="?grupo=1&amp;pagina=1"`) || !strings.Contains(body, `href="?grupo=1&amp;pagina=3"`) ||
+		strings.Contains(body, "lixo") {
+		t.Error("links da página 2 devem manter o filtro e descartar parâmetros desconhecidos")
 	}
-	if n := strings.Count(body, `href="/acessos/`) - 1; n != 5*2 {
-		t.Errorf("página 2 do grupo 1 (20 registros) deveria ter 5 linhas, links = %d", n)
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 {
+		t.Errorf("página 2 do grupo 1 (20 registros) deveria ter 6 linhas, links = %d", n)
+	}
+	body, _ = getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=4")
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 2*2 || strings.Contains(body, `pagina=5`) {
+		t.Errorf("última página do grupo 1 deveria ter 2 linhas e nenhum link para a próxima, links = %d", n)
 	}
 	if !strings.Contains(body, `<option value="1" selected>`) {
 		t.Error("o filtro continua selecionado na página 2")
@@ -470,10 +475,17 @@ func TestGridDeAcessosMantemAOrdemDoStoreEntrePaginasComFiltro(t *testing.T) {
 		}
 		return out
 	}
-	pagina1, _ := getAuthed(t, app, cookies, "/acessos?grupo=2")
-	pagina2, _ := getAuthed(t, app, cookies, "/acessos?grupo=2&pagina=2")
-	todas := append(ordem(pagina1), ordem(pagina2)...)
-	if len(todas) != 20 || todas[0] != "20" || todas[14] != "06" || todas[15] != "05" || todas[19] != "01" {
-		t.Errorf("a página 2 deve continuar a página 1, na ordem recebida do store: %v", todas)
+	var todas []string
+	for pagina := 1; pagina <= 4; pagina++ {
+		body, _ := getAuthed(t, app, cookies, fmt.Sprintf("/acessos?grupo=2&pagina=%d", pagina))
+		todas = append(todas, ordem(body)...)
+	}
+	if len(todas) != 20 {
+		t.Fatalf("registros nas 4 páginas = %d, esperado 20", len(todas))
+	}
+	for i, got := range todas {
+		if esperado := fmt.Sprintf("%02d", 20-i); got != esperado {
+			t.Fatalf("posição %d = %s, esperado %s; cada página deve continuar a anterior: %v", i, got, esperado, todas)
+		}
 	}
 }

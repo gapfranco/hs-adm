@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const acessosPorPagina = 6
+
 type repositorioAcessos interface {
 	ListarAcessos(context.Context, store.FiltroAcesso, int, int64) ([]store.AcessoLinha, error)
 	BuscarAcesso(context.Context, int64) (store.Acesso, error)
@@ -72,12 +74,12 @@ func (app *application) listarAcessos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pagina := paginaCadastro(r, "pagina")
-	acessos, err := app.acessos.ListarAcessos(r.Context(), filtro, registrosPorPagina+1, (pagina-1)*registrosPorPagina)
+	acessos, err := app.acessos.ListarAcessos(r.Context(), filtro, acessosPorPagina+1, (pagina-1)*acessosPorPagina)
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	acessos, paginacao := paginarCadastro(acessos, pagina, registrosPorPagina, "pagina", "")
+	acessos, paginacao := paginarCadastro(acessos, pagina, acessosPorPagina, "pagina", "")
 	if len(consulta) > 0 {
 		paginacao.Anterior = juntarFiltroNaPaginacao(paginacao.Anterior, consulta)
 		paginacao.Proxima = juntarFiltroNaPaginacao(paginacao.Proxima, consulta)
