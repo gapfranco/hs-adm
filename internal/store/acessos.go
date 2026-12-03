@@ -152,11 +152,10 @@ var ordemAcessos = chaveOrdem("g.sg13desc_grupo", "a.sg15id_grupo") + ", " +
 	chaveOrdem("ap.sg02despro", "rtrim(a.sg15aplic)") + ", " +
 	chaveOrdem(nomeUsuario, "a.sg15id_usu") + ", a.sg15id_reg"
 
-func (p *PG) ListarAcessos(ctx context.Context, f FiltroAcesso, limite int, deslocamento int64) ([]AcessoLinha, error) {
-	rows, err := p.pool.Query(ctx, `SELECT `+colunasAcesso+`,
-    COALESCE(rtrim(g.sg13desc_grupo), ''), COALESCE(rtrim(e.ca07desemp), ''),
-    COALESCE(rtrim(f.ca22deslocal), ''), COALESCE(rtrim(s.sg20descr_sol), ''),
-    COALESCE(rtrim(pf.sg14descr), ''), COALESCE(rtrim(ap.sg02despro), ''), `+nomeUsuario+`
+// fromAcessos é o FROM e o WHERE compartilhados pela listagem e pela contagem,
+// para que a contagem sempre bata com as linhas do grid. Os parâmetros $1 a
+// $5 são os filtros.
+var fromAcessos = `
   FROM tbsg15_painel_aplic a
   LEFT JOIN tbsg13_grupo_empresa g ON g.sg13id_grupo = a.sg15id_grupo
   LEFT JOIN tbca07_empresa e ON e.ca07id_grupo = a.sg15id_grupo AND e.ca07codemp = a.sg15codemp
@@ -164,15 +163,29 @@ func (p *PG) ListarAcessos(ctx context.Context, f FiltroAcesso, limite int, desl
         AND f.ca22codemp = a.sg15codemp AND f.ca22local = a.sg15filial
   LEFT JOIN tbsg20_solucao s ON s.sg20id_sol = a.sg15id_sol
   LEFT JOIN tbsg14_perfil pf ON pf.sg14id_reg = a.sg15perfil
-  LEFT JOIN tbsg02_aplicacao ap ON `+chaveAplicacao("ap")+` = rtrim(a.sg15aplic)
+  LEFT JOIN tbsg02_aplicacao ap ON ` + chaveAplicacao("ap") + ` = rtrim(a.sg15aplic)
         AND ap.sg02id_perfil = a.sg15perfil
   LEFT JOIN tbsg01_usuario u ON u.sg01id_grupo = a.sg15id_grupo AND u.sg01id_usu = a.sg15id_usu
- WHERE ($3::integer IS NULL OR a.sg15id_grupo = $3::integer)
-   AND ($4::integer IS NULL OR a.sg15codemp = $4::integer)
-   AND ($5::integer IS NULL OR a.sg15filial = $5::integer)
-   AND ($6::integer IS NULL OR a.sg15id_sol = $6::integer)
-   AND ($7::bigint IS NULL OR a.sg15perfil = $7::bigint)
- ORDER BY `+ordemAcessos+` LIMIT $1 OFFSET $2`, limite, deslocamento, f.Grupo, f.Empresa, f.Filial, f.Solucao, f.Perfil)
+ WHERE ($1::integer IS NULL OR a.sg15id_grupo = $1::integer)
+   AND ($2::integer IS NULL OR a.sg15codemp = $2::integer)
+   AND ($3::integer IS NULL OR a.sg15filial = $3::integer)
+   AND ($4::integer IS NULL OR a.sg15id_sol = $4::integer)
+   AND ($5::bigint IS NULL OR a.sg15perfil = $5::bigint)`
+
+// ContarAcessos conta os registros que ListarAcessos devolveria, somando todas as páginas.
+func (p *PG) ContarAcessos(ctx context.Context, f FiltroAcesso) (int64, error) {
+	var total int64
+	err := p.pool.QueryRow(ctx, `SELECT count(*)`+fromAcessos, f.Grupo, f.Empresa, f.Filial, f.Solucao, f.Perfil).Scan(&total)
+	return total, err
+}
+
+func (p *PG) ListarAcessos(ctx context.Context, f FiltroAcesso, limite int, deslocamento int64) ([]AcessoLinha, error) {
+	rows, err := p.pool.Query(ctx, `SELECT `+colunasAcesso+`,
+    COALESCE(rtrim(g.sg13desc_grupo), ''), COALESCE(rtrim(e.ca07desemp), ''),
+    COALESCE(rtrim(f.ca22deslocal), ''), COALESCE(rtrim(s.sg20descr_sol), ''),
+    COALESCE(rtrim(pf.sg14descr), ''), COALESCE(rtrim(ap.sg02despro), ''), `+nomeUsuario+
+		fromAcessos+`
+ ORDER BY `+ordemAcessos+` LIMIT $6 OFFSET $7`, f.Grupo, f.Empresa, f.Filial, f.Solucao, f.Perfil, limite, deslocamento)
 	if err != nil {
 		return nil, err
 	}

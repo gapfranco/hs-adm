@@ -26,6 +26,12 @@ type permissaoView struct {
 	Marcado bool
 }
 
+type botaoPaginaView struct {
+	Texto  string
+	Rotulo string
+	Link   string
+}
+
 const shellTemplateFile = "html/base.html"
 
 func baseTemplateFile(page string) string {
@@ -68,6 +74,9 @@ var functions = template.FuncMap{
 	},
 	"permissao": func(nome, rotulo string, marcado bool) permissaoView {
 		return permissaoView{nome, rotulo, marcado}
+	},
+	"botaoPagina": func(texto, rotulo, link string) botaoPaginaView {
+		return botaoPaginaView{texto, rotulo, link}
 	},
 	"userInitial": func(s string) string {
 		if s == "" {

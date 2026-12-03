@@ -24,8 +24,7 @@ type fakeAcessos struct {
 	filtros []store.FiltroAcesso
 }
 
-func (f *fakeAcessos) ListarAcessos(_ context.Context, filtro store.FiltroAcesso, limite int, desloc int64) ([]store.AcessoLinha, error) {
-	f.filtros = append(f.filtros, filtro)
+func (f *fakeAcessos) filtradas(filtro store.FiltroAcesso) []store.AcessoLinha {
 	casa := func(valor int32, alvo *int32) bool { return alvo == nil || *alvo == valor }
 	var linhas []store.AcessoLinha
 	for _, l := range f.linhas {
@@ -34,6 +33,16 @@ func (f *fakeAcessos) ListarAcessos(_ context.Context, filtro store.FiltroAcesso
 			linhas = append(linhas, l)
 		}
 	}
+	return linhas
+}
+
+func (f *fakeAcessos) ContarAcessos(_ context.Context, filtro store.FiltroAcesso) (int64, error) {
+	return int64(len(f.filtradas(filtro))), nil
+}
+
+func (f *fakeAcessos) ListarAcessos(_ context.Context, filtro store.FiltroAcesso, limite int, desloc int64) ([]store.AcessoLinha, error) {
+	f.filtros = append(f.filtros, filtro)
+	linhas := f.filtradas(filtro)
 	fim := min(int(desloc)+limite, len(linhas))
 	if int(desloc) >= fim {
 		return nil, nil
@@ -435,7 +444,7 @@ func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
 	if !strings.Contains(body, `href="?empresa=10&amp;grupo=1&amp;perfil=5&amp;solucao=1&amp;pagina=2"`) {
 		t.Errorf("link da próxima página sem os filtros")
 	}
-	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 || strings.Contains(body, `>Anterior<`) {
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 6*2 || !strings.Contains(body, `aria-disabled="true">Anterior<`) {
 		t.Errorf("página 1 filtrada: links de ação = %d", n)
 	}
 
@@ -448,7 +457,8 @@ func TestFiltroDeAcessosPreservadoNaPaginacao(t *testing.T) {
 		t.Errorf("página 2 do grupo 1 (20 registros) deveria ter 6 linhas, links = %d", n)
 	}
 	body, _ = getAuthed(t, app, cookies, "/acessos?grupo=1&pagina=4")
-	if n := strings.Count(body, `href="/acessos/`) - 1; n != 2*2 || strings.Contains(body, `pagina=5`) {
+	if n := strings.Count(body, `href="/acessos/`) - 1; n != 2*2 || strings.Contains(body, `pagina=5`) ||
+		!strings.Contains(body, `aria-disabled="true">Próxima<`) {
 		t.Errorf("última página do grupo 1 deveria ter 2 linhas e nenhum link para a próxima, links = %d", n)
 	}
 	if !strings.Contains(body, `<option value="1" selected>`) {
@@ -487,5 +497,185 @@ func TestGridDeAcessosMantemAOrdemDoStoreEntrePaginasComFiltro(t *testing.T) {
 		if esperado := fmt.Sprintf("%02d", 20-i); got != esperado {
 			t.Fatalf("posição %d = %s, esperado %s; cada página deve continuar a anterior: %v", i, got, esperado, todas)
 		}
+	}
+}
+
+func TestJanelaDePaginas(t *testing.T) {
+	// Cada item: número, "[n]" para a atual, "…" para o salto.
+	texto := func(itens []itemPagina) string {
+		var partes []string
+		for _, i := range itens {
+			switch {
+			case i.Numero == 0:
+				partes = append(partes, "…")
+			case i.Atual:
+				partes = append(partes, fmt.Sprintf("[%d]", i.Numero))
+			default:
+				partes = append(partes, fmt.Sprint(i.Numero))
+			}
+		}
+		return strings.Join(partes, " ")
+	}
+	casos := []struct {
+		atual, total int
+		esperado     string
+	}{
+		{1, 0, ""},
+		{1, 1, "[1]"},
+		{1, 5, "[1] 2 3 4 5"},
+		{3, 5, "1 2 [3] 4 5"},
+		{5, 5, "1 2 3 4 [5]"},
+		{1, 7, "[1] 2 3 4 5 6 7"},
+		{4, 7, "1 2 3 [4] 5 6 7"},
+		{7, 7, "1 2 3 4 5 6 [7]"},
+		{1, 10, "[1] 2 3 … 10"},
+		{3, 10, "1 2 [3] 4 5 … 10"},
+		{4, 10, "1 2 3 [4] 5 6 … 10"},
+		{5, 10, "1 2 3 4 [5] 6 7 … 10"},
+		{6, 10, "1 … 4 5 [6] 7 8 9 10"},
+		{8, 10, "1 … 6 7 [8] 9 10"},
+		{10, 10, "1 … 8 9 [10]"},
+		{1, 20, "[1] 2 3 … 20"},
+		{2, 20, "1 [2] 3 4 … 20"},
+		{6, 20, "1 … 4 5 [6] 7 8 … 20"},
+		{10, 20, "1 … 8 9 [10] 11 12 … 20"},
+		{17, 20, "1 … 15 16 [17] 18 19 20"},
+		{19, 20, "1 … 17 18 [19] 20"},
+		{20, 20, "1 … 18 19 [20]"},
+		{0, 20, "[1] 2 3 … 20"},
+		{99, 20, "1 … 18 19 [20]"},
+	}
+	for _, c := range casos {
+		if got := texto(janelaPaginas(c.atual, c.total)); got != c.esperado {
+			t.Errorf("janelaPaginas(%d, %d) = %q, esperado %q", c.atual, c.total, got, c.esperado)
+		}
+	}
+}
+
+func TestPaginacaoDeAcessosNormalizaAPaginaEMontaOsLinks(t *testing.T) {
+	filtro := url.Values{"grupo": {"2"}}
+	casos := []struct {
+		nome               string
+		pedida, registros  int64
+		pagina, paginas    int
+		primeira, anterior string
+		proxima, ultima    string
+		visivel            bool
+	}{
+		{"sem registros", 1, 0, 1, 0, "", "", "", "", false},
+		{"uma página", 1, 6, 1, 1, "", "", "", "", false},
+		{"duas páginas", 1, 7, 1, 2, "", "", "?grupo=2&pagina=2", "?grupo=2&pagina=2", true},
+		{"no meio", 3, 30, 3, 5, "?grupo=2&pagina=1", "?grupo=2&pagina=2", "?grupo=2&pagina=4", "?grupo=2&pagina=5", true},
+		{"última", 5, 30, 5, 5, "?grupo=2&pagina=1", "?grupo=2&pagina=4", "", "", true},
+		{"abaixo de 1", -3, 30, 1, 5, "", "", "?grupo=2&pagina=2", "?grupo=2&pagina=5", true},
+		{"acima do total", 99, 30, 5, 5, "?grupo=2&pagina=1", "?grupo=2&pagina=4", "", "", true},
+	}
+	for _, c := range casos {
+		p := montarPaginacaoAcessos(c.pedida, c.registros, filtro)
+		if p.Pagina != c.pagina || p.Paginas != c.paginas || p.Registros != c.registros || p.Visivel() != c.visivel ||
+			p.Primeira != c.primeira || p.Anterior != c.anterior || p.Proxima != c.proxima || p.Ultima != c.ultima {
+			t.Errorf("%s: %+v", c.nome, p)
+		}
+	}
+	if p := montarPaginacaoAcessos(1, 12, nil); p.Proxima != "?pagina=2" {
+		t.Errorf("sem filtro o link deve ser só a página: %q", p.Proxima)
+	}
+}
+
+func fakeComRegistros(n int) *fakeAcessos {
+	f := novoFakeAcessos(0)
+	for i := int64(1); i <= int64(n); i++ {
+		f.linhas = append(f.linhas, linhaAcesso(i, 1, 10, 0, 1, 5))
+	}
+	return f
+}
+
+func TestControleDePaginacaoDeAcessos(t *testing.T) {
+	app, cookies := acessosApp(t, fakeComRegistros(120))
+
+	body, _ := getAuthed(t, app, cookies, "/acessos?pagina=10")
+	for _, trecho := range []string{
+		`<nav aria-label="Paginação"`, `Página 10 de 20`, `120 registros`,
+		`aria-current="page">10</span>`,
+		`href="?pagina=1" aria-label="Ir para a primeira página">Primeira</a>`,
+		`href="?pagina=9" aria-label="Ir para a página anterior">Anterior</a>`,
+		`href="?pagina=11" aria-label="Ir para a próxima página">Próxima</a>`,
+		`href="?pagina=20" aria-label="Ir para a última página">Última</a>`,
+		`href="?pagina=8" aria-label="Ir para a página 8">8</a>`, `href="?pagina=12" aria-label="Ir para a página 12">12</a>`,
+	} {
+		if !strings.Contains(body, trecho) {
+			t.Errorf("controle sem %q", trecho)
+		}
+	}
+	if strings.Count(body, "…") != 2 || strings.Contains(body, `aria-label="Ir para a página 7"`) ||
+		strings.Contains(body, `aria-disabled`) || strings.Count(body, `aria-current="page"`) != 1 {
+		t.Error("janela 1 … 8 9 [10] 11 12 … 20 com dois saltos, uma página atual e nenhum botão desabilitado")
+	}
+
+	body, _ = getAuthed(t, app, cookies, "/acessos")
+	if strings.Count(body, `aria-disabled="true"`) != 2 || !strings.Contains(body, `aria-disabled="true">Primeira<`) ||
+		!strings.Contains(body, `aria-disabled="true">Anterior<`) || !strings.Contains(body, `Página 1 de 20`) {
+		t.Error("na primeira página, Primeira e Anterior ficam desabilitados")
+	}
+	body, _ = getAuthed(t, app, cookies, "/acessos?pagina=20")
+	if !strings.Contains(body, `aria-disabled="true">Próxima<`) || !strings.Contains(body, `aria-disabled="true">Última<`) ||
+		strings.Count(body, `aria-disabled="true"`) != 2 {
+		t.Error("na última página, Próxima e Última ficam desabilitados")
+	}
+}
+
+func TestControleDePaginacaoDeAcessosEscondeComUmaPaginaEOutrasTelasNaoMudam(t *testing.T) {
+	app, cookies := acessosApp(t, fakeComRegistros(6))
+	body, _ := getAuthed(t, app, cookies, "/acessos")
+	if strings.Contains(body, `aria-label="Paginação"`) || strings.Contains(body, "Página 1 de") {
+		t.Error("com uma página só o controle não aparece")
+	}
+	app, cookies = acessosApp(t, fakeComRegistros(0))
+	body, _ = getAuthed(t, app, cookies, "/acessos")
+	if strings.Contains(body, `aria-label="Paginação"`) || !strings.Contains(body, "Nenhum acesso cadastrado.") {
+		t.Error("sem registros não há controle, só a mensagem")
+	}
+}
+
+func TestPaginaForaDoIntervaloEmAcessosEhNormalizada(t *testing.T) {
+	app, cookies := acessosApp(t, fakeComRegistros(20))
+	for caminho, pagina := range map[string]string{
+		"/acessos?pagina=0": "Página 1 de 4", "/acessos?pagina=-5": "Página 1 de 4",
+		"/acessos?pagina=abc": "Página 1 de 4", "/acessos?pagina=99": "Página 4 de 4",
+		"/acessos?pagina=99999999999": "Página 1 de 4",
+	} {
+		body, _ := getAuthed(t, app, cookies, caminho)
+		if !strings.Contains(body, pagina) || !strings.Contains(body, "Registro ") {
+			t.Errorf("%s deveria mostrar %q com registros", caminho, pagina)
+		}
+	}
+}
+
+func TestControleDePaginacaoDeAcessosMantemFiltroEContaSoOFiltrado(t *testing.T) {
+	f := novoFakeAcessos(0)
+	for i := int64(1); i <= 60; i++ {
+		f.linhas = append(f.linhas, linhaAcesso(i, int32(1+i%3), 10, 0, 1, 5))
+	}
+	app, cookies := acessosApp(t, f)
+	body, _ := getAuthed(t, app, cookies, "/acessos?grupo=1&empresa=10&pagina=2")
+	for _, trecho := range []string{
+		`Página 2 de 4`, `20 registros`,
+		`href="?empresa=10&amp;grupo=1&amp;pagina=1" aria-label="Ir para a primeira página"`,
+		`href="?empresa=10&amp;grupo=1&amp;pagina=4" aria-label="Ir para a última página"`,
+		`href="?empresa=10&amp;grupo=1&amp;pagina=3" aria-label="Ir para a página 3"`,
+	} {
+		if !strings.Contains(body, trecho) {
+			t.Errorf("filtro e contagem sem %q", trecho)
+		}
+	}
+}
+
+func TestControleDePaginacaoEhResponsivo(t *testing.T) {
+	app, cookies := acessosApp(t, fakeComRegistros(120))
+	body, _ := getAuthed(t, app, cookies, "/acessos?pagina=10")
+	// Só Anterior e Próxima aparecem no mobile; Primeira, Última, os 7 números
+	// e os 2 saltos ficam escondidos abaixo de sm.
+	if n := strings.Count(body, `<li class="hidden sm:block">`); n != 9 || strings.Count(body, `<li class="hidden px-1`) != 2 {
+		t.Errorf("itens ocultos no mobile = %d, esperado 9 mais 2 saltos", n)
 	}
 }

@@ -8,6 +8,31 @@
 </div>
 {{end}}
 
+{{define "botao_pagina"}}
+{{if .Link}}<a class="btn-secondary btn-sm" href="{{.Link}}"{{with .Rotulo}} aria-label="{{.}}"{{end}}>{{.Texto}}</a>
+{{else}}<span class="btn-secondary btn-sm pointer-events-none opacity-50" aria-disabled="true">{{.Texto}}</span>{{end}}
+{{end}}
+
+{{define "paginacao_acessos"}}
+{{if .Visivel}}
+<nav aria-label="Paginação" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-5 py-3">
+    <p class="text-sm font-semibold text-slate-600">Página {{.Pagina}} de {{.Paginas}} <span class="font-medium text-slate-500">· {{.Registros}} registros</span></p>
+    <ul class="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+        <li class="hidden sm:block">{{template "botao_pagina" (botaoPagina "Primeira" "Ir para a primeira página" .Primeira)}}</li>
+        <li>{{template "botao_pagina" (botaoPagina "Anterior" "Ir para a página anterior" .Anterior)}}</li>
+        {{range .Itens}}
+        {{if not .Numero}}<li class="hidden px-1 text-slate-500 sm:block" aria-hidden="true">…</li>
+        {{else if .Atual}}<li class="hidden sm:block"><span class="btn-primary btn-sm min-w-9" aria-current="page">{{.Numero}}</span></li>
+        {{else}}<li class="hidden sm:block"><a class="btn-secondary btn-sm min-w-9" href="{{.Link}}" aria-label="Ir para a página {{.Numero}}">{{.Numero}}</a></li>
+        {{end}}
+        {{end}}
+        <li>{{template "botao_pagina" (botaoPagina "Próxima" "Ir para a próxima página" .Proxima)}}</li>
+        <li class="hidden sm:block">{{template "botao_pagina" (botaoPagina "Última" "Ir para a última página" .Ultima)}}</li>
+    </ul>
+</nav>
+{{end}}
+{{end}}
+
 {{define "main"}}
 <div class="page-list-wide max-w-none space-y-6">
     <header class="page-header">
@@ -70,12 +95,12 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="8" class="cadastro-vazio">{{if .Data.Paginacao.Anterior}}Nenhum acesso nesta página.{{else if .Data.Filtro.Ativo}}Nenhum acesso encontrado para o filtro.{{else}}Nenhum acesso cadastrado.{{end}}</td></tr>
+                    <tr><td colspan="8" class="cadastro-vazio">{{if .Data.Filtro.Ativo}}Nenhum acesso encontrado para o filtro.{{else}}Nenhum acesso cadastrado.{{end}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
-        {{template "paginacao_cadastro" .Data.Paginacao}}
+        {{template "paginacao_acessos" .Data.Paginacao}}
     </div>
 </div>
 {{end}}

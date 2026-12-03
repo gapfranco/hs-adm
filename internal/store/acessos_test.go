@@ -418,3 +418,54 @@ func TestListarAcessosPaginaDeSeisComFiltro(t *testing.T) {
 		t.Fatalf("sem filtro, página 3 de 6 (17 registros) = %d, %v; esperado 5", len(todos), err)
 	}
 }
+
+func TestContarAcessosComOsMesmosFiltrosDaListagem(t *testing.T) {
+	pg := newPG(t)
+	clean(t, pg)
+	ctx := context.Background()
+	base := semearAcessos(t, pg)
+
+	if total, err := pg.ContarAcessos(ctx, FiltroAcesso{}); err != nil || total != 0 {
+		t.Fatalf("contagem sem registros = %d, %v", total, err)
+	}
+	for _, a := range []Acesso{
+		base,
+		{Grupo: 2, Empresa: 10, Filial: 0, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+		{Grupo: 2, Empresa: 20, Filial: 1, Solucao: 2, Perfil: 2, Aplicacao: "EST001", Usuario: 101},
+		{Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 100},
+		{Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "33", Usuario: 100},
+		{Grupo: 2, Empresa: 20, Filial: 1, Solucao: 1, Perfil: 1, Aplicacao: "FIN001", Usuario: 101},
+	} {
+		if _, err := pg.IncluirAcesso(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := func(v int32) *int32 { return &v }
+	casos := []struct {
+		nome   string
+		filtro FiltroAcesso
+		total  int64
+	}{
+		{"sem filtro", FiltroAcesso{}, 6},
+		{"grupo", FiltroAcesso{Grupo: n(2)}, 5},
+		{"empresa", FiltroAcesso{Empresa: n(10)}, 2},
+		{"filial", FiltroAcesso{Filial: n(1)}, 4},
+		{"filial zero", FiltroAcesso{Filial: n(0)}, 2},
+		{"solução", FiltroAcesso{Solucao: n(2)}, 1},
+		{"perfil", FiltroAcesso{Perfil: n(1)}, 5},
+		{"grupo e empresa", FiltroAcesso{Grupo: n(2), Empresa: n(20)}, 4},
+		{"grupo, solução e perfil", FiltroAcesso{Grupo: n(2), Solucao: n(1), Perfil: n(1)}, 4},
+		{"todos os cinco", FiltroAcesso{Grupo: n(2), Empresa: n(20), Filial: n(1), Solucao: n(2), Perfil: n(2)}, 1},
+		{"sem resultado", FiltroAcesso{Grupo: n(1), Solucao: n(2)}, 0},
+	}
+	for _, c := range casos {
+		total, err := pg.ContarAcessos(ctx, c.filtro)
+		if err != nil || total != c.total {
+			t.Errorf("%s: contagem = %d, %v; esperado %d", c.nome, total, err, c.total)
+		}
+		lista, err := pg.ListarAcessos(ctx, c.filtro, 100, 0)
+		if err != nil || int64(len(lista)) != total {
+			t.Errorf("%s: a listagem tem %d linhas, %v, e a contagem %d", c.nome, len(lista), err, total)
+		}
+	}
+}

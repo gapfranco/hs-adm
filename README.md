@@ -23,7 +23,7 @@ A senha é verificada com Argon2id. O `HS/ADM` verifica a autorização a cada n
 
 Abra `/solucoes` para cadastrar soluções e manter os perfis vinculados. As listas mostram 15 registros por página. Depois de salvar uma nova solução, a tela de alteração permite incluir seus perfis. O nome `HS/ADM` identifica a solução administrativa e é protegido contra alteração e exclusão.
 
-Na edição do perfil, o grid de aplicações mostra 10 registros por página. O grid de `/acessos` mostra 6 registros por página, e os filtros e a ordenação valem em todas as páginas. Ali é possível incluir, alterar e excluir as aplicações vinculadas ao perfil.
+Na edição do perfil, o grid de aplicações mostra 10 registros por página. O grid de `/acessos` mostra 6 registros por página, com controle de paginação completo (Primeira, Anterior, números em janela deslizante, Próxima e Última, mais "Página X de Y" e o total de registros), e os filtros e a ordenação valem em todas as páginas. Ali é possível incluir, alterar e excluir as aplicações vinculadas ao perfil.
 
 O usuário de banco do serviço precisa de `SELECT`, `INSERT`, `UPDATE` e `DELETE` em `tbsg20_solucao`, `tbsg14_perfil` e `tbsg02_aplicacao` para a manutenção. A inclusão usa os IDs gerados pelo PostgreSQL. Se `sg20id_sol` ainda não tem geração automática, o DBA pode aplicar [docs/ddl-id-solucao.sql](docs/ddl-id-solucao.sql) no schema do ERP. A migração inicia a sequência acima dos IDs cadastrados. As inclusões do ERP também devem usar o gerador para manter a sequência alinhada.
 

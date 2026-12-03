@@ -18,6 +18,7 @@ const acessosPorPagina = 6
 
 type repositorioAcessos interface {
 	ListarAcessos(context.Context, store.FiltroAcesso, int, int64) ([]store.AcessoLinha, error)
+	ContarAcessos(context.Context, store.FiltroAcesso) (int64, error)
 	BuscarAcesso(context.Context, int64) (store.Acesso, error)
 	OpcoesAcesso(context.Context) (store.OpcoesAcesso, error)
 	ValidarAcesso(context.Context, store.Acesso) (store.ReferenciasAcesso, error)
@@ -73,21 +74,21 @@ func (app *application) listarAcessos(w http.ResponseWriter, r *http.Request) {
 		app.serverError(w, r, err)
 		return
 	}
-	pagina := paginaCadastro(r, "pagina")
-	acessos, err := app.acessos.ListarAcessos(r.Context(), filtro, acessosPorPagina+1, (pagina-1)*acessosPorPagina)
+	total, err := app.acessos.ContarAcessos(r.Context(), filtro)
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
-	acessos, paginacao := paginarCadastro(acessos, pagina, acessosPorPagina, "pagina", "")
-	if len(consulta) > 0 {
-		paginacao.Anterior = juntarFiltroNaPaginacao(paginacao.Anterior, consulta)
-		paginacao.Proxima = juntarFiltroNaPaginacao(paginacao.Proxima, consulta)
+	paginacao := montarPaginacaoAcessos(paginaCadastro(r, "pagina"), total, consulta)
+	acessos, err := app.acessos.ListarAcessos(r.Context(), filtro, acessosPorPagina, int64(paginacao.Pagina-1)*acessosPorPagina)
+	if err != nil {
+		app.serverError(w, r, err)
+		return
 	}
 	data := app.newTemplateData(r)
 	data.Data = struct {
 		Acessos   []store.AcessoLinha
-		Paginacao paginacaoCadastro
+		Paginacao paginacaoAcessos
 		Filtro    filtroAcessosView
 	}{acessos, paginacao, montarFiltroAcessos(escolha, opcoes, len(consulta) > 0)}
 	app.render(w, r, http.StatusOK, "acessos.html", data)
@@ -126,12 +127,82 @@ func filtroDaQuery(r *http.Request) (store.FiltroAcesso, escolhaAcesso, url.Valu
 	return f, e, consulta
 }
 
-// juntarFiltroNaPaginacao põe o filtro na frente de um link "?pagina=N".
-func juntarFiltroNaPaginacao(link string, consulta url.Values) string {
-	if link == "" {
-		return ""
+// itemPagina é um botão numerado do controle, ou um salto ("…") quando Numero é 0.
+type itemPagina struct {
+	Numero int
+	Atual  bool
+	Link   string
+}
+
+// paginacaoAcessos alimenta o controle completo de /acessos. Os links vazios
+// são botões desabilitados.
+type paginacaoAcessos struct {
+	Pagina    int
+	Paginas   int
+	Registros int64
+	Itens     []itemPagina
+	Primeira  string
+	Anterior  string
+	Proxima   string
+	Ultima    string
+}
+
+// Visivel é falso com uma página só (ou nenhuma): não há para onde navegar.
+func (p paginacaoAcessos) Visivel() bool { return p.Paginas > 1 }
+
+// janelaPaginas devolve os números a mostrar: a primeira e a última página e
+// duas de cada lado da atual. Um salto de uma única página mostra essa página
+// em vez de "…"; saltos maiores viram um item com Numero 0. Até 7 páginas,
+// mostra todas. Fora do intervalo, a atual é ajustada para 1..total.
+func janelaPaginas(atual, total int) []itemPagina {
+	if total < 1 {
+		return nil
 	}
-	return "?" + consulta.Encode() + "&" + strings.TrimPrefix(link, "?")
+	atual = min(max(atual, 1), total)
+	var itens []itemPagina
+	anterior := 0
+	for n := 1; n <= total; n++ {
+		if total > 7 && n != 1 && n != total && (n < atual-2 || n > atual+2) {
+			continue
+		}
+		switch n - anterior {
+		case 1:
+		case 2:
+			itens = append(itens, itemPagina{Numero: n - 1, Atual: n-1 == atual})
+		default:
+			itens = append(itens, itemPagina{})
+		}
+		itens = append(itens, itemPagina{Numero: n, Atual: n == atual})
+		anterior = n
+	}
+	return itens
+}
+
+// montarPaginacaoAcessos normaliza a página pedida para 1..total de páginas e
+// monta os links, que levam o filtro e a página.
+func montarPaginacaoAcessos(pedida int64, registros int64, filtro url.Values) paginacaoAcessos {
+	paginas := int((registros + acessosPorPagina - 1) / acessosPorPagina)
+	pagina := int(min(max(pedida, 1), int64(max(paginas, 1))))
+	p := paginacaoAcessos{Pagina: pagina, Paginas: paginas, Registros: registros}
+	link := func(n int) string {
+		if len(filtro) == 0 {
+			return "?pagina=" + strconv.Itoa(n)
+		}
+		return "?" + filtro.Encode() + "&pagina=" + strconv.Itoa(n)
+	}
+	p.Itens = janelaPaginas(pagina, paginas)
+	for i := range p.Itens {
+		if n := p.Itens[i].Numero; n > 0 && n != pagina {
+			p.Itens[i].Link = link(n)
+		}
+	}
+	if pagina > 1 {
+		p.Primeira, p.Anterior = link(1), link(pagina-1)
+	}
+	if pagina < paginas {
+		p.Proxima, p.Ultima = link(pagina+1), link(paginas)
+	}
+	return p
 }
 
 // montarFiltroAcessos reaproveita as opções do formulário com ids próprios e
