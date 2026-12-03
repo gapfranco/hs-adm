@@ -1,0 +1,64 @@
+{{define "main"}}
+{{$acesso := .Data.Acesso}}
+<div class="page-list-wide space-y-6">
+    <header>
+        <p class="page-eyebrow">Acessos</p>
+        <h1 class="page-header-title">{{if $acesso.ID}}Alterar acesso{{else}}Incluir acesso{{end}}</h1>
+        <p class="page-header-desc">Tabela <span class="font-mono">tbsg15_painel_aplic</span></p>
+    </header>
+
+    <form method="post" class="form-card space-y-6">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+        <fieldset>
+            <legend class="cadastro-secao">Identificação</legend>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="acesso-id" class="form-label">ID Registro (sg15id_reg)</label>
+                    <div class="relative">
+                        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a4 4 0 11-3.9 4.9L3 20v-3l1-1h2v-2h2l2.1-2.1A4 4 0 0115 7z"/></svg>
+                        <input id="acesso-id" class="form-control pl-9" type="text" value="{{if $acesso.ID}}{{$acesso.ID}}{{else}}Automático{{end}}" readonly>
+                    </div>
+                </div>
+                {{template "campo_select" .Data.Grupo}}
+                {{template "campo_select" .Data.Empresa}}
+                {{template "campo_select" .Data.Filial}}
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">Quem acessa</legend>
+            <div class="grid gap-4 sm:grid-cols-2">
+                {{template "campo_select" .Data.Usuario}}
+                {{template "campo_select" .Data.Perfil}}
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">O que acessa</legend>
+            <div class="grid gap-4">
+                {{template "campo_select" .Data.Aplicacao}}
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend class="cadastro-secao">Privilégios de acesso</legend>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <label class="form-check"><input type="checkbox" name="super" value="1"{{if $acesso.Super}} checked{{end}}> Super_Usuário</label>
+                <label class="form-check"><input type="checkbox" name="inclusao" value="1"{{if $acesso.Inclusao}} checked{{end}}> Inclusão</label>
+                <label class="form-check"><input type="checkbox" name="alteracao" value="1"{{if $acesso.Alteracao}} checked{{end}}> Alteração</label>
+                <label class="form-check"><input type="checkbox" name="consulta" value="1"{{if $acesso.Consulta}} checked{{end}}> Consulta</label>
+                <label class="form-check"><input type="checkbox" name="exclusao" value="1"{{if $acesso.Exclusao}} checked{{end}}> Exclusão</label>
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <a class="btn-secondary" href="/acessos/novo">Novo</a>
+            {{if $acesso.ID}}<a class="btn-secondary text-red-700 hover:bg-red-50" href="/acessos/{{$acesso.ID}}/excluir">Excluir</a>{{end}}
+            <a class="btn-secondary" href="/acessos">Voltar</a>
+            <button type="submit" class="btn-primary sm:ml-auto">Salvar</button>
+        </div>
+    </form>
+</div>
+<script src="/static/js/acessos.js?v=1" defer></script>
+{{end}}

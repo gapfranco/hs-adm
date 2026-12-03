@@ -1,0 +1,82 @@
+{{define "main"}}
+<div class="page-list-xwide space-y-6">
+    <header class="page-header">
+        <div>
+            <p class="page-eyebrow">Cadastros</p>
+            <h1 class="page-header-title">Acessos</h1>
+            <p class="page-header-desc">Acessos dos usuários às aplicações, por grupo, empresa e filial.</p>
+        </div>
+        <a class="btn-primary" href="/acessos/novo">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+            Incluir acesso
+        </a>
+    </header>
+
+    <form method="get" action="/acessos" class="form-card space-y-4" aria-label="Filtrar acessos">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            {{range .Data.Campos}}{{template "campo_select" .}}{{end}}
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <button type="submit" class="btn-primary">Filtrar</button>
+            {{if .Data.TemFiltro}}<a class="btn-secondary" href="/acessos">Limpar filtros</a>{{end}}
+        </div>
+    </form>
+
+    <div class="panel">
+        <div class="overflow-x-auto">
+            <table class="cadastro-grid acessos-grid" aria-label="Acessos cadastrados">
+                <thead>
+                    <tr>
+                        <th scope="col">ID Registro</th>
+                        <th scope="col">Grupo da empresa</th>
+                        <th scope="col">Empresa</th>
+                        <th scope="col">Filial</th>
+                        <th scope="col">Usuário</th>
+                        <th scope="col">Perfil</th>
+                        <th scope="col">Solução / Aplicação</th>
+                        <th scope="col">Super</th>
+                        <th scope="col">Incl.</th>
+                        <th scope="col">Alt.</th>
+                        <th scope="col">Cons.</th>
+                        <th scope="col">Excl.</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Data.Linhas}}
+                    <tr>
+                        <th scope="row" class="cadastro-id" data-label="ID Registro">{{.ID}}</th>
+                        <td data-label="Grupo da empresa">{{rotulo .Grupo .GrupoDesc}}</td>
+                        <td data-label="Empresa">{{rotulo .Empresa .EmpresaDesc}}</td>
+                        <td data-label="Filial">{{rotulo .Filial .FilialDesc}}</td>
+                        <td data-label="Usuário">{{rotulo .Usuario .UsuarioDesc}}</td>
+                        <td data-label="Perfil">{{rotulo .Perfil .PerfilDesc}}</td>
+                        <td data-label="Solução / Aplicação">
+                            <div class="min-w-0">
+                                <span class="font-semibold text-navy-900">{{.Aplicacao}}{{with .AplicacaoDesc}} · {{.}}{{end}}</span>
+                                <span class="acessos-sub">{{rotulo .Solucao .SolucaoDesc}}</span>
+                            </div>
+                        </td>
+                        <td data-label="Super">{{if .Super}}<span class="badge badge-ok">Sim</span>{{else}}<span class="badge badge-off">Não</span>{{end}}</td>
+                        <td data-label="Incl.">{{if .Inclusao}}<span class="badge badge-ok">Sim</span>{{else}}<span class="badge badge-off">Não</span>{{end}}</td>
+                        <td data-label="Alt.">{{if .Alteracao}}<span class="badge badge-ok">Sim</span>{{else}}<span class="badge badge-off">Não</span>{{end}}</td>
+                        <td data-label="Cons.">{{if .Consulta}}<span class="badge badge-ok">Sim</span>{{else}}<span class="badge badge-off">Não</span>{{end}}</td>
+                        <td data-label="Excl.">{{if .Exclusao}}<span class="badge badge-ok">Sim</span>{{else}}<span class="badge badge-off">Não</span>{{end}}</td>
+                        <td>
+                            <div class="cadastro-acoes">
+                                <a class="cadastro-acao" href="/acessos/{{.ID}}/alterar" aria-label="Alterar acesso {{.ID}}">Alterar</a>
+                                <a class="cadastro-acao text-red-700" href="/acessos/{{.ID}}/excluir" aria-label="Excluir acesso {{.ID}}">Excluir</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="13" class="cadastro-vazio">{{if .Data.Paginacao.Anterior}}Nenhum acesso nesta página.{{else if .Data.TemFiltro}}Nenhum acesso encontrado com os filtros informados.{{else}}Nenhum acesso cadastrado.{{end}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{template "paginacao_cadastro" .Data.Paginacao}}
+    </div>
+</div>
+<script src="/static/js/acessos.js?v=1" defer></script>
+{{end}}

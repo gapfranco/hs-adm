@@ -101,7 +101,7 @@ func newPG(t *testing.T) *PG {
 func clean(t *testing.T, pg *PG) {
 	t.Helper()
 	_, err := pg.pool.Exec(context.Background(), `
-		TRUNCATE tbsg07_mov_acesso, tbsg_adm_usuario,
+		TRUNCATE tbsg07_mov_acesso, tbsg_adm_usuario, tbsg15_painel_aplic, tbsg13_grupo_empresa, tbsg01_usuario,
 		tbsg02_aplicacao, tbsg14_perfil,
 			tbsg24_login_usu, tbsg23_login, tbsg20_solucao, tbca07_empresa, tbca22_filial
 			RESTART IDENTITY`)
@@ -112,7 +112,7 @@ func clean(t *testing.T, pg *PG) {
 
 func resetSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err := pool.Exec(ctx, `
-		DROP TABLE IF EXISTS tbsg07_mov_acesso, tbsg_adm_usuario,
+		DROP TABLE IF EXISTS tbsg07_mov_acesso, tbsg_adm_usuario, tbsg15_painel_aplic, tbsg13_grupo_empresa, tbsg01_usuario,
 		tbsg02_aplicacao, tbsg14_perfil,
 			tbsg24_login_usu, tbsg23_login, tbsg20_solucao, tbca07_empresa, tbca22_filial CASCADE`); err != nil {
 		return err

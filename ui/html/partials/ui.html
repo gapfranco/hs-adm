@@ -20,3 +20,16 @@
 </nav>
 {{end}}
 {{end}}
+
+{{define "campo_select"}}
+<div>
+    <label for="{{.ID}}" class="form-label">{{.Rotulo}}</label>
+    {{$sel := .Sel}}
+    <select id="{{.ID}}" name="{{.Nome}}" class="form-control"{{if .PaiID}} data-pai-id="{{.PaiID}}"{{end}}{{if .AvoID}} data-avo-id="{{.AvoID}}"{{end}}{{if .Obrigatorio}} required{{end}}{{if .Dica}} aria-describedby="{{.ID}}-dica"{{end}}>
+        <option value="">{{.Vazio}}</option>
+        {{range .Opcoes}}<option value="{{.Valor}}"{{if .Pai}} data-pai="{{.Pai}}"{{end}}{{if .Avo}} data-avo="{{.Avo}}"{{end}}{{if eq .Valor $sel}} selected{{end}}>{{.Rotulo}}</option>
+        {{end}}
+    </select>
+    {{if .Dica}}<p id="{{.ID}}-dica" class="mt-1.5 font-mono text-xs text-slate-500">{{.Dica}}</p>{{end}}
+</div>
+{{end}}

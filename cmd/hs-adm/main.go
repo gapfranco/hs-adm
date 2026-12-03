@@ -34,6 +34,7 @@ type application struct {
 	menu           repositorioMenu
 	solucao        buscadorSolucao
 	solucoes       repositorioSolucoes
+	acessos        repositorioAcessos
 	aplicacoes     repositorioAplicacoes
 	config         config.Config
 }
@@ -93,6 +94,7 @@ func main() {
 		menu:       pg,
 		solucao:    pg,
 		solucoes:   pg,
+		acessos:    pg,
 		aplicacoes: pg,
 		config:     cfg,
 	}

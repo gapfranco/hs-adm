@@ -86,6 +86,7 @@
         padding-right: max(1rem, env(safe-area-inset-right, 0px));
     }
     .page-list-wide { @apply max-w-6xl mx-auto; }
+    .page-list-xwide { @apply max-w-7xl mx-auto; }
     .safe-nav { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); padding-top: env(safe-area-inset-top, 0px); }
     .safe-main {
         padding-left: max(1rem, env(safe-area-inset-left, 0px));
@@ -199,6 +200,22 @@
         @apply inline-flex items-center rounded-md px-2.5 py-1 text-sm font-semibold text-navy-600 transition-colors hover:bg-navy-50 hover:text-navy-800;
     }
     .cadastro-acao.text-red-700 { @apply hover:bg-red-50 hover:text-red-800; }
+    .acessos-grid { @apply text-[0.8125rem]; }
+    .acessos-grid th, .acessos-grid td { @apply px-2 py-3; }
+    .acessos-grid thead th { @apply tracking-[0.04em]; }
+    .acessos-grid .badge { @apply px-2 text-[0.6875rem]; }
+    .acessos-grid .badge::before { @apply hidden; }
+    .acessos-grid .cadastro-acao { @apply px-2 py-0.5 text-[0.8125rem]; }
+    .acessos-grid th:first-child, .acessos-grid td:first-child { @apply pl-4; }
+    .acessos-grid td:last-child { @apply pr-4; }
+    .acessos-grid tbody th { @apply px-2 py-3 text-[0.8125rem]; }
+    .acessos-sub { @apply mt-0.5 block text-xs font-medium text-slate-500; }
+    .form-check {
+        @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-800
+               transition-colors hover:border-slate-400 hover:bg-slate-50 has-[:checked]:border-navy-500 has-[:checked]:bg-navy-50
+               has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-navy-500/20;
+    }
+    .form-check input { @apply size-4 shrink-0 accent-navy-600; }
     .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold; }
     .badge::before { content: ""; @apply size-1.5 rounded-full bg-current; }
     .badge-ok { @apply bg-emerald-50 text-emerald-800; }

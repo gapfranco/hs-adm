@@ -56,6 +56,7 @@ func newTemplateCache() (map[string]*template.Template, error) {
 }
 
 var functions = template.FuncMap{
+	"rotulo": rotulo,
 	"userInitial": func(s string) string {
 		if s == "" {
 			return "?"
